@@ -112,8 +112,22 @@ const allowsExceed = (wit, item) =>
   ((item?.capacityRules ?? []).find((c) => c.family === familyOf(wit)) ?? {}).allowExceed === true;
 const capLeft = (uid, wit, item) => Math.max(0, capOf(uid, wit, item) - stateOf(uid).used);
 
-/** Fraction of this member's cap already consumed. Unknown cap sorts last. */
+/**
+ * The team shares the day's work out evenly and uses no limit (AA-US-003). Both Phase 1 submission
+ * teams run this way, so it is not an edge case.
+ */
+const sharesEqually = (item) => item?.equalShare === true;
+
+/**
+ * Fraction of this member's cap already consumed. Unknown cap sorts last.
+ *
+ * On an equal-share team there is no cap to be a fraction of, so the raw count is the ordering:
+ * always handing the next item to whoever holds fewest is what keeps the spread within one item.
+ * Returning Infinity here instead - which is what an absent cap used to produce - made every member
+ * compare equal, and the name tiebreak then sent the entire day to whoever sorted first.
+ */
 const utilisation = (uid, wit, item) => {
+  if (sharesEqually(item)) return stateOf(uid).used;
   const cap = capOf(uid, wit, item);
   if (!cap) return Infinity;
   return stateOf(uid).used / cap;
@@ -122,8 +136,10 @@ const utilisation = (uid, wit, item) => {
 /** Eligible members of one group, least utilised first. */
 function poolFor(memberIds, wit, item) {
   return (memberIds ?? [])
-    // A family set to keep allocating past its limit never runs out.
-    .filter((uid) => allowsExceed(wit, item) || capLeft(uid, wit, item) > 0)
+    // An equal-share team has no limit to run out of, and a family set to keep allocating past its
+    // limit never runs out either. Without the first of these, capLeft is 0 for an uncapped member,
+    // the pool comes back empty and an equal-share team is allocated nothing at all.
+    .filter((uid) => sharesEqually(item) || allowsExceed(wit, item) || capLeft(uid, wit, item) > 0)
     .sort(
       (a, b) =>
         utilisation(a, wit, item) - utilisation(b, wit, item) ||

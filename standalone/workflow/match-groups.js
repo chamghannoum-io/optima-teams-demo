@@ -189,6 +189,40 @@ function rejectingCriterion(criteria, item) {
  * How narrow a rule is. Constraining more dimensions always beats constraining
  * fewer, so the count leads; within that, naming one value beats naming six.
  */
+/**
+ * The team's capacity as OPTIMA now stores it (OPTIMA-5499 / AA-US-003): one daily limit counted
+ * in bill numbers, plus a switch for whether work above it still goes out.
+ *
+ * Distribute still thinks in the v1 AUTH/CLAIM families, because that is what T-004's
+ * assignment settings are keyed by and they remain the fallback. A v2 team has a single limit, so
+ * it is published as the CLAIM rule - the Phase 1 teams are all claim teams. AUTH is left to the
+ * T-004 fallback: nothing in the team model says anything about authorisations, and inventing a
+ * limit for them here would cap a pre-authorisation team at the coding team's number.
+ *
+ * `team.capacities` is honoured first so a gateway still publishing the old shape keeps working.
+ */
+function capacityRulesOf(team) {
+  if (Array.isArray(team.capacities) && team.capacities.length) return team.capacities;
+  if (typeof team.dailyLimit !== 'number') return [];
+  return [{
+    family: 'CLAIM',
+    limit: team.dailyLimit,
+    allowExceed: team.allowExceedCapacity === true,
+  }];
+}
+
+/**
+ * One member's own limit, which replaces the team's while capacity is per member. OPTIMA keeps
+ * these on the team as `memberCapacities`; the older shape carried `capacityOverride` on the
+ * member row, and that is still read so a stale gateway keeps working.
+ */
+function memberCapOf(team, member) {
+  const uid = String(member.id ?? member.userId);
+  const own = (team.memberCapacities ?? []).find((c) => String(c.userId) === uid);
+  if (own && typeof own.dailyLimit === 'number') return own.dailyLimit;
+  return member.capacityOverride ?? null;
+}
+
 function specificityOf(criteria) {
   let constrained = 0;
   let narrowness = 0;
@@ -336,12 +370,14 @@ for (const item of ranked) {
     groupRoster: (best.group.members ?? []).length,
     // Capacity rides with the team that won, because it is the team's own
     // setting. Per-member overrides come along on the member rows.
-    capacityRules: best.team.capacities ?? [],
+    capacityRules: capacityRulesOf(best.team),
     uniformCapacity: best.team.uniformCapacity !== false,
+    // The team shares the day's work out evenly and uses no limit at all (AA-US-003).
+    equalShare: best.team.equalShare === true,
     memberCaps: Object.fromEntries(
       availableMembers(best.group).map((m) => [
         String(m.id ?? m.userId),
-        m.capacityOverride ?? null,
+        memberCapOf(best.team, m),
       ]),
     ),
     // Every group that accepted, narrowest first, so Distribute can fall
