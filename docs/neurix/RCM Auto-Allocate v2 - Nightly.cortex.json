@@ -1,0 +1,86 @@
+{
+  "name": "RCM Auto-Allocate v2 - Nightly",
+  "description": "Midnight schedule. Builds the rolling 7-day window and calls the engine webhook. Replaces the v1 \"RCM Auto Assign - Midnight Trigger\", whose API key was in the node.",
+  "triggerType": "Schedule",
+  "tags": [],
+  "dsl": {
+    "version": 1,
+    "startNodeId": "cron",
+    "parallelBranches": null,
+    "n8nCompatExecution": null,
+    "nodes": [
+      {
+        "id": "cron",
+        "name": "Every Midnight",
+        "type": "ScheduleTrigger",
+        "config": {
+          "rules": [
+            {
+              "field": "cron",
+              "expression": "0 0 * * *"
+            }
+          ],
+          "cron": "0 0 * * *",
+          "__pos__": {
+            "x": 0,
+            "y": 0
+          }
+        },
+        "next": "win",
+        "onTrue": null,
+        "onFalse": null,
+        "slots": null,
+        "disabled": null,
+        "compensator": null,
+        "parentScope": null
+      },
+      {
+        "id": "win",
+        "name": "Build Payload",
+        "type": "Code",
+        "config": {
+          "language": "js",
+          "mode": "runOnceForAllItems",
+          "__pos__": {
+            "x": 240,
+            "y": 0
+          },
+          "script": "// Midnight: the window is today+1 back to today-6, matching v1 exactly.\n//\n// The engine URL is a plain workspace variable, not a secret, so it can be\n// repointed between the draft and the published webhook without editing the\n// DSL. The gateway key is NOT here: the engine holds it as a credential,\n// which is the whole reason this replaces the v1 trigger rather than porting\n// it, since that node carried the key in its headers.\nconst now = new Date();\nconst toDate = new Date(now.getTime() + 86400000);\nconst fromDate = new Date(toDate.getTime() - 7 * 86400000);\nconst pad = (n) => String(n).padStart(2, '0');\nconst ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;\n\nconst vars = ctx.__vars__ || {};\n\nreturn [{ json: {\n  engineUrl: vars.rcm_allocate_engine_url || '',\n  body: JSON.stringify({\n    fromDate: ymd(fromDate),\n    toDate: ymd(toDate),\n    branchIds: [],\n    // Belt and braces: the engine pins this too, but a trigger that defaults\n    // to committing is one edit away from a live night.\n    dryRun: true,\n  }),\n} }];\n"
+        },
+        "next": "fire",
+        "onTrue": null,
+        "onFalse": null,
+        "slots": null,
+        "disabled": null,
+        "compensator": null,
+        "parentScope": null
+      },
+      {
+        "id": "fire",
+        "name": "Trigger Engine",
+        "type": "HttpRequest",
+        "config": {
+          "method": "POST",
+          "url": "{{ $node['win'][0].json.engineUrl }}",
+          "bodyContentType": "raw",
+          "rawContentType": "application/json",
+          "bodyRaw": "{{ $node['win'][0].json.body }}",
+          "timeoutMs": 600000,
+          "__pos__": {
+            "x": 480,
+            "y": 0
+          }
+        },
+        "next": null,
+        "onTrue": null,
+        "onFalse": null,
+        "slots": null,
+        "disabled": null,
+        "compensator": null,
+        "parentScope": null
+      }
+    ]
+  },
+  "exportedAt": "2026-11-18T07:55:09.674Z",
+  "exportedFrom": "https://neurix.uae.iohealth.com"
+}

@@ -129,6 +129,17 @@ check('exactly it is not', M.criterionAccepts(OVER, { net: 5000 }), false);
 check('a missing value is not admitted', M.criterionAccepts(OVER, {}), false);
 check('a null value is not admitted', M.criterionAccepts(OVER, { net: null }), false);
 check('a numeric string still compares', M.criterionAccepts(OVER, { net: '7400' }), true);
+
+// AA-US-002 reads "the group receives work AT OR ABOVE the amount". Under the strict
+// operator a claim of exactly the threshold fell out of the high-cost group - an
+// off-by-one on money that no screen could show. Both operators stay live, because
+// teams saved before the inclusive one existed still carry the strict one.
+const AT_LEAST = { dimension: 'ITEM_VALUE', operator: 'GREATER_THAN_OR_EQUAL', values: ['3000'] };
+check('at or above: over the amount is admitted', M.criterionAccepts(AT_LEAST, { net: 4200 }), true);
+check('at or above: EXACTLY the amount is admitted', M.criterionAccepts(AT_LEAST, { net: 3000 }), true);
+check('at or above: under it is not', M.criterionAccepts(AT_LEAST, { net: 2999 }), false);
+check('at or above: a missing value is not admitted', M.criterionAccepts(AT_LEAST, {}), false);
+check('at or above: a numeric string still compares', M.criterionAccepts(AT_LEAST, { net: '3000' }), true);
 // This is the whole point of storing it as a criterion rather than a flag.
 check('a high-cost group outranks the plain one',
   spec([...oneDept, OVER]) > spec(oneDept), true);

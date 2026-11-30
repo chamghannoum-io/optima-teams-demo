@@ -163,11 +163,17 @@ function criterionAccepts(c, item) {
   // number on the item means it cannot be shown to be over the threshold, so
   // it falls to a group that is not filtering on value rather than silently
   // counting as cheap.
-  if (c.operator === 'GREATER_THAN') {
+  //
+  // GREATER_THAN_OR_EQUAL is the same claim with the boundary included, and is
+  // what high cost writes: AA-US-002 reads "at or above the amount", and under
+  // the strict operator a claim of exactly AED 3,000 fell out of the high-cost
+  // group. Both are handled here because teams saved before the inclusive
+  // operator existed still carry the strict one.
+  if (c.operator === 'GREATER_THAN' || c.operator === 'GREATER_THAN_OR_EQUAL') {
     const n = Number(rawVal);
     const threshold = Number((c.values ?? [])[0]);
     if (!present || !Number.isFinite(n) || !Number.isFinite(threshold)) return false;
-    return n > threshold;
+    return c.operator === 'GREATER_THAN' ? n > threshold : n >= threshold;
   }
 
   const set = new Set((c.values ?? []).map((v) => keyFor(dim, v)));
@@ -229,7 +235,7 @@ function specificityOf(criteria) {
   for (const c of criteria ?? []) {
     if (c.operator === 'ANY' || !(c.values ?? []).length) continue;
     constrained += 1;
-    // GREATER_THAN carries one value and so scores a full 100, which is what
+    // The threshold operators carry one value and so score a full 100, which is what
     // sends an expensive claim to the high-cost group over the general one.
     narrowness += c.operator === 'NOT_IN' ? 1 : Math.floor(100 / c.values.length);
   }
