@@ -13,8 +13,8 @@ Repos: `my-workforce/optima-suite` (code), `auto-allocate-optima` (workflow, doc
 **Backend Phase 1 is complete.** 14 PRs merged into `io-optima-dev`, deployed as **3.6.0-rc.58**.
 Every feature verified live against the dev API, not only in tests.
 
-**Three frontend agents were running when this session ended.** See §7 — picking those up is the
-first thing a new session should do.
+**All frontend agent work is merged.** 18 PRs total. Phase 1 backend and frontend are complete
+except the items in §6.
 
 ### Merged (all on `io-optima-dev`)
 
@@ -39,6 +39,8 @@ first thing a new session should do.
 | #456 | AA-US-002/006 | Tag groups retired, criteria builder, high-cost switch, delete UI |
 | #457 | — | Provider app can run against `io-optima-dev` |
 | #459 | AA-US-006/015 | **Edit drawer: criteria, groups and high cost are now editable**, + overlap warning |
+| #460 | AA-US-008 | **Allocation review dashboard** at `/master-data/teams/dashboard` |
+| #461 | AA-US-005/015 | **Teams list filter bar**, built from the dimension registry |
 
 A **live production bug** was fixed in #382: the allocation window read `created_at`, so a claim
 keyed days ago and readied yesterday fell outside the window and was never allocated.
@@ -282,18 +284,31 @@ readings are defensible; they are currently inconsistent. **Decide during story 
 
 ---
 
-## 7. Three agents were running at session end
+## 7. Agent work — all merged
 
 Each in its own git worktree off `io-optima-dev`, instructed **not** to push or merge. Check
 `git -C <path> log --oneline origin/io-optima-dev..HEAD` and `git status` in each.
 
 | Worktree | Branch | Task |
 |---|---|---|
-| `Desktop/optima-fe-b` | `feat/optima-5501-teams-list-filter-bar` | Teams-list filter bar built from the registry (AA-US-005) |
-| `Desktop/optima-fe-c` | `feat/optima-5504-allocation-dashboard` | Allocation review dashboard (AA-US-008) |
 
-Older worktrees `optima-ui-a/b` and `optima-be-a/b/c` are merged and can be removed
-(`git worktree remove --force <path>`).
+All worktrees (`optima-ui-a/b`, `optima-be-a/b/c`, `optima-fe-a/b/c`) are merged and can be
+removed: `git worktree remove --force <path>`.
+
+**Three findings from the last two merges, worth keeping:**
+
+- **`validate-authoring.mjs --diff` silently no-ops the SIZE-BUDGET check.** It strips
+  `provider-app/` while git prints `ui/provider-app/...`, so the path never matches. Every
+  "authoring: clean" from `--diff` in this session was partly vacuous on size. **Run
+  `--files <paths>` as well** — that exercises it for real.
+- **`optimaPayerPolicyGroups` and the new `OptimaTeamFilterInput` exist on dev but NOT opt-test**,
+  and `download-schema-config.ts` points the UI's `schema.graphql` at opt-test, whose introspection
+  is the only one enabled (dev's is disabled). Both PRs hand-patched the snapshot; **the next
+  `pnpm download-schema` will clobber it** until opt-test catches up.
+- **AA-US-008 has one unmet criterion: "In progress" is not shown per member.** No query exposes
+  it — `QueueDashboardMemberRow` carries assigned/completed/overdue/visits only, and the drawer
+  derives it per assignee at one round trip each. The grid shows Assigned · Pending · Completed ·
+  Overdue with a footnote instead of inventing a column. **Closing it needs a backend field.**
 
 **Review their work before merging** — every agent this session produced at least one thing worth
 correcting, and each was caught by reading the diff rather than trusting the report.
