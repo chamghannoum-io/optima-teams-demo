@@ -316,6 +316,53 @@ Two findings from it worth keeping:
 
 ---
 
+### Reviewing and merging an agent branch — the exact routine
+
+Every agent this session produced at least one thing worth correcting, and each was caught by
+**reading the diff**, not by trusting the report. Run all of this from the agent's own worktree.
+
+```bash
+cd <worktree>                       # e.g. Desktop/optima-fe-b
+git fetch origin
+git rebase origin/io-optima-dev     # ALWAYS - dev moves while agents work
+git status --short                  # must be clean
+ls ui/provider-app/apps/provider/preview.html    ui/provider-app/apps/provider/src/preview.tsx   # must NOT exist
+```
+
+Then verify **on the committed tree** (`--diff` compares `mergeBase..HEAD`; on uncommitted work it
+reports "clean" vacuously):
+
+```bash
+cd ui/provider-app
+pnpm install --frozen-lockfile && pnpm run generate
+node scripts/validate-authoring.mjs --diff origin/io-optima-dev      # -> authoring: clean
+cd apps/provider
+NODE_OPTIONS=--max-old-space-size=4096 npx tsc --noEmit              # -> exit 0
+npx vitest run src/features/master-data/                             # all green
+```
+
+Backend branches instead: `cd services/core && $MVN -o clean test` — **always `clean`** — and match
+the baseline of **6 failures + 1 error**. Anything else is the branch's.
+
+Then push and merge:
+
+```bash
+gitleaks detect --log-opts="origin/io-optima-dev..HEAD" --no-banner
+git push -u origin <branch>
+gh pr create --base io-optima-dev --head <branch> --title "<CLICKUP-ID>: ..." --body "..."
+gh pr edit <n> --add-label feature          # exactly one type label
+sleep 55 && gh pr checks <n>                # required: reference-data, io-deploy/gates
+gh pr merge <n> --merge
+```
+
+Confirm it is actually deployed before testing it — **merged is not deployed**:
+`my_change(suite="optima-suite", pr=<n>)` until `progress: running`. A rollout is roughly 5 min to
+pick up, ~7 min per rebuilt service, ~3 min to roll.
+
+**Sequential, not parallel.** Agent branches touch shared files (`teams.tsx`, `master-data.graphql`,
+`RcmTeamRepository.java`), so each must be rebased onto the previous merge. Rebase → verify →
+merge → move to the next.
+
 ## 8. Traps that cost time — do not repeat
 
 1. **`mvn clean test`, always.** Stale `target/test-classes` runs other branches' tests against this
