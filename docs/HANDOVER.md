@@ -38,6 +38,7 @@ first thing a new session should do.
 | #455 | AA-US-015/010 | Payer policy groups + payer coverage report |
 | #456 | AA-US-002/006 | Tag groups retired, criteria builder, high-cost switch, delete UI |
 | #457 | — | Provider app can run against `io-optima-dev` |
+| #459 | AA-US-006/015 | **Edit drawer: criteria, groups and high cost are now editable**, + overlap warning |
 
 A **live production bug** was fixed in #382: the allocation window read `created_at`, so a claim
 keyed days ago and readied yesterday fell outside the window and was never allocated.
@@ -288,7 +289,6 @@ Each in its own git worktree off `io-optima-dev`, instructed **not** to push or 
 
 | Worktree | Branch | Task |
 |---|---|---|
-| `Desktop/optima-fe-a` | `feat/optima-5502-edit-team-routing` | Criteria + groups + high cost in the **edit drawer** (AA-US-006), plus duplicate payer/policy-group warning (AA-US-015) |
 | `Desktop/optima-fe-b` | `feat/optima-5501-teams-list-filter-bar` | Teams-list filter bar built from the registry (AA-US-005) |
 | `Desktop/optima-fe-c` | `feat/optima-5504-allocation-dashboard` | Allocation review dashboard (AA-US-008) |
 
@@ -298,10 +298,21 @@ Older worktrees `optima-ui-a/b` and `optima-be-a/b/c` are merged and can be remo
 **Review their work before merging** — every agent this session produced at least one thing worth
 correcting, and each was caught by reading the diff rather than trusting the report.
 
-### The known remaining gap their work addresses
+`optima-fe-a` **merged as PR #459** — the edit drawer now has criteria, groups and high cost,
+and the AA-US-015 overlap warning. Verified: `authoring: clean`, `tsc` exit 0, 135 tests, preview
+harness deleted, screenshotted in both themes.
 
-**The edit drawer has no criteria or groups editor.** A team's routing can be created and never
-changed. AA-US-006 requires it. Confirmed with the user as needing a fix.
+Two findings from it worth keeping:
+
+- **Routing is sent only when edited, not when stored.** `OptimaTeamGroupInput` carries **no `id`**,
+  and sending `groups` is a wholesale replace — so an untouched save would regenerate group ids and
+  break member links. The capacity hook's "send whenever stored" pattern is deliberately *not*
+  copied for routing.
+- **`optimaPayerPolicyGroups` exists on dev but NOT on opt-test**, and
+  `download-schema-config.ts` points the UI's `schema.graphql` at **opt-test**. So any new backend
+  field is invisible to UI codegen until it reaches test. Wiring it now would mean a hand-edit the
+  next `download-schema` clobbers, or a query that 400s everywhere but dev. It also needs
+  cross-clause context (a `POLICY_GROUP` row reading its sibling `PAYER` row) — its own ticket.
 
 ---
 
