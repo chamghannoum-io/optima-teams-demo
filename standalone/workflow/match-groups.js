@@ -268,6 +268,10 @@ function capacityRulesOf(team) {
   return [{
     family: 'CLAIM',
     limit: team.dailyLimit,
+    // The second half of Medical Coding OP's capacity: up to 250 bill numbers
+    // AND up to 180 visits, whichever is reached first (AA-US-003, AA-US-010).
+    // Null means the team sets no visit limit, which is every team but coding.
+    visitLimit: typeof team.dailyVisitLimit === 'number' ? team.dailyVisitLimit : null,
     allowExceed: team.allowExceedCapacity === true,
   }];
 }
@@ -282,6 +286,13 @@ function memberCapOf(team, member) {
   const own = (team.memberCapacities ?? []).find((c) => String(c.userId) === uid);
   if (own && typeof own.dailyLimit === 'number') return own.dailyLimit;
   return member.capacityOverride ?? null;
+}
+
+/** The same, for the visit half of the limit. */
+function memberVisitCapOf(team, member) {
+  const uid = String(member.id ?? member.userId);
+  const own = (team.memberCapacities ?? []).find((c) => String(c.userId) === uid);
+  return own && typeof own.dailyVisitLimit === 'number' ? own.dailyVisitLimit : null;
 }
 
 function specificityOf(criteria) {
@@ -460,6 +471,12 @@ for (const item of ranked) {
       availableMembers(best.group, best.team).map((m) => [
         String(m.id ?? m.userId),
         memberCapOf(best.team, m),
+      ]),
+    ),
+    memberVisitCaps: Object.fromEntries(
+      availableMembers(best.group, best.team).map((m) => [
+        String(m.id ?? m.userId),
+        memberVisitCapOf(best.team, m),
       ]),
     ),
     // Every group that accepted, narrowest first, so Distribute can fall
