@@ -55,7 +55,10 @@ const teams = await send(
       criteria { dimension operator values locked }
       groups { id name active memberIds criteria { dimension operator values locked } }
       memberCapacities { userId dailyLimit dailyVisitLimit }
-      members(availableOnly: $availableOnly) { userId }
+      members(availableOnly: $availableOnly) {
+        userId unavailableToday
+        user { defaultBranch { healthLicense } branches { healthLicense } }
+      }
       usersDetails { id fullName firstName lastName email appRole isActive }
     }
     allocationDimensions {

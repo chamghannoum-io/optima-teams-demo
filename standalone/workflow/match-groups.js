@@ -288,6 +288,38 @@ function memberCapOf(team, member) {
   return member.capacityOverride ?? null;
 }
 
+/**
+ * The members of this team whose OWN facility is the one the item came from.
+ *
+ * "A member receives work from their own facility first. Only when their own
+ * facility has no more eligible work is spare capacity used for other
+ * facilities." (AA-US-007, and the same rule in 010, 012 and 013.)
+ *
+ * Resolved here rather than in Distribute because the comparison needs the
+ * FACILITY dimension's own normalisation and alias table - a work item carries
+ * a health licence and one facility can hold several, so a raw string compare
+ * would say no to a member who does work there.
+ *
+ * `defaultBranch` is OPTIMA's own answer to "own facility"; `branches` is the
+ * wider set a member may work and is deliberately NOT used, or every member of
+ * a multi-branch vendor would own every facility.
+ */
+function ownFacilityMembersOf(team, group, item) {
+  const dim = dimByCode.FACILITY;
+  const key = (v) => keyFor(dim, v);
+  const want = key(item.facilityId);
+  if (!want) return [];
+  const byId = Object.fromEntries(
+    (team.members ?? []).map((m) => [String(m.userId ?? m.id), m]),
+  );
+  return availableMembers(group, team)
+    .map((m) => String(m.id ?? m.userId))
+    .filter((uid) => {
+      const own = byId[uid]?.user?.defaultBranch?.healthLicense;
+      return own != null && key(own) === want;
+    });
+}
+
 /** The same, for the visit half of the limit. */
 function memberVisitCapOf(team, member) {
   const uid = String(member.id ?? member.userId);
@@ -473,6 +505,9 @@ for (const item of ranked) {
         memberCapOf(best.team, m),
       ]),
     ),
+    // Who may take this item from their own facility. Distribute offers these
+    // first and falls through to the rest only when none of them has room.
+    ownFacilityMembers: ownFacilityMembersOf(best.team, best.group, item),
     memberVisitCaps: Object.fromEntries(
       availableMembers(best.group, best.team).map((m) => [
         String(m.id ?? m.userId),

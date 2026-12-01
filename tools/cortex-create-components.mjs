@@ -195,7 +195,15 @@ const TOOLS = [
       criteria { dimension operator values locked }
     }
     memberCapacities { userId dailyLimit dailyVisitLimit }
-    members(availableOnly: $availableOnly) { userId }
+    members(availableOnly: $availableOnly) {
+      userId
+      unavailableToday
+      # A member's OWN facility, for "own facility first" (AA-US-007, 010, 012,
+      # 013). Read through members.user rather than usersDetails so it arrives
+      # keyed by the RAW user id - usersDetails[].id is base64, and the engine
+      # would otherwise have to decode it to line the two up.
+      user { defaultBranch { healthLicense } branches { healthLicense } }
+    }
     usersDetails { id fullName firstName lastName email appRole isActive }
   }
   # The registry rides on THIS response on purpose. match-groups.js reads it as

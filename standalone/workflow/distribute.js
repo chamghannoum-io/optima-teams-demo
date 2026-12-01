@@ -199,6 +199,8 @@ const fallbackUsed = [];
  */
 const visitOwner = new Map();
 const visitKept = [];
+/** Items that went outside their own facility because nobody there had room. */
+const crossFacility = [];
 
 for (const item of matched.assignments) {
   // The winning group first, then every other group that accepted, narrowest
@@ -221,11 +223,22 @@ for (const item of matched.assignments) {
   }
 
   if (!placed) {
-    for (let i = 0; i < tiers.length; i += 1) {
-      const pool = poolFor(tiers[i].members, item.workItemType, item);
-      if (!pool.length) continue;
-      placed = { tier: tiers[i], uid: pool[0], depth: i };
-      break;
+    // Own facility first, then everyone else. Two passes rather than a sort
+    // key, because the rule is a precedence and not a tie-break: a member from
+    // the item's own facility takes it even when somebody elsewhere is less
+    // loaded. Spare capacity goes to other facilities only once nobody from
+    // the item's own facility can take it.
+    const own = new Set((item.ownFacilityMembers ?? []).map(String));
+    const passes = own.size ? [(uid) => own.has(String(uid)), () => true] : [() => true];
+
+    outer: for (const admits of passes) {
+      for (let i = 0; i < tiers.length; i += 1) {
+        const pool = poolFor((tiers[i].members ?? []).filter(admits), item.workItemType, item);
+        if (!pool.length) continue;
+        placed = { tier: tiers[i], uid: pool[0], depth: i };
+        if (!own.has(String(pool[0])) && own.size) crossFacility.push({ id: item.id, assigneeId: pool[0] });
+        break outer;
+      }
     }
   }
 
@@ -289,6 +302,7 @@ return batches.map((b, i) => ({ json: {
   fallbackCount: fallbackUsed.length,
   // Bills that followed their visit rather than the pool.
   visitKeptCount: visitKept.length,
+  crossFacilityCount: crossFacility.length,
   multiTeamMembers: multiTeam,
   // The detail rides on the first batch only, so Summarise can report why work
   // was not placed without every batch repeating the same list. Previously

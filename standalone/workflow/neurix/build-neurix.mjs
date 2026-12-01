@@ -189,7 +189,15 @@ const Q_TEAMS = `query OptimaTeams($filter: OptimaTeamFilterInput, $availableOnl
       criteria { dimension operator values locked }
     }
     memberCapacities { userId dailyLimit dailyVisitLimit }
-    members(availableOnly: $availableOnly) { userId unavailableToday }
+    members(availableOnly: $availableOnly) {
+      userId
+      unavailableToday
+      # A member's OWN facility, for "own facility first" (AA-US-007, 010, 012,
+      # 013). Read through members.user rather than usersDetails so it arrives
+      # keyed by the RAW user id - usersDetails[].id is base64, and the engine
+      # would otherwise have to decode it to line the two up.
+      user { defaultBranch { healthLicense } branches { healthLicense } }
+    }
     usersDetails { id fullName firstName lastName email appRole isActive }
   }
   allocationDimensions {
@@ -399,8 +407,16 @@ const nightly = {
       'Every Midnight',
       'ScheduleTrigger',
       {
-        rules: [{ field: 'cron', expression: '0 0 * * *' }],
-        cron: '0 0 * * *',
+        // Two runs a day: 00:00 and 13:00 UTC. AA-US-012 and AA-US-013 ask for
+        // "once in the morning and once after 12 pm"; AA-US-010 asks for one
+        // daily run, and the second pass is harmless for it because a claim
+        // allocated in the first is no longer unassigned by the second.
+        //
+        // A genuinely PER-TEAM schedule is not buildable yet: OptimaTeam
+        // carries no schedule field, so there is nothing for the engine to
+        // read. Raised on AA-US-007.
+        rules: [{ field: 'cron', expression: '0 0,13 * * *' }],
+        cron: '0 0,13 * * *',
         __pos__: P(0, 0),
       },
       { next: 'win' },
