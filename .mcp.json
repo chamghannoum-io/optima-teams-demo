@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "neurix": {
+      "type": "http",
+      "url": "https://api.cortexflow.dev2.iohealth.com/mcp",
+      "headers": {
+        "X-Api-Key": "${NEURIX_API_KEY}"
+      }
+    }
+  }
+}

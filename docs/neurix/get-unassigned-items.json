@@ -1,0 +1,576 @@
+[
+  {
+    "data": {
+      "assignmentUnassignedEntities": [
+        {
+          "branchId": "3",
+          "facilityId": "DHA-F-0046775",
+          "workItemType": "AUTHORIZATION_SUBMISSION",
+          "workItems": [
+            {
+              "id": "152847",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T01:15:42+00:00"
+            },
+            {
+              "id": "152848",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T01:19:16+00:00"
+            },
+            {
+              "id": "152849",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T01:32:29+00:00"
+            },
+            {
+              "id": "152851",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T01:59:59+00:00"
+            },
+            {
+              "id": "152855",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T03:03:08+00:00"
+            },
+            {
+              "id": "152859",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T03:42:14+00:00"
+            },
+            {
+              "id": "152865",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T04:23:46+00:00"
+            },
+            {
+              "id": "152869",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T04:37:25+00:00"
+            },
+            {
+              "id": "152870",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T04:38:26+00:00"
+            },
+            {
+              "id": "152872",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T04:38:27+00:00"
+            },
+            {
+              "id": "152877",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T04:52:34+00:00"
+            },
+            {
+              "id": "152879",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T04:54:08+00:00"
+            },
+            {
+              "id": "152886",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:04:46+00:00"
+            },
+            {
+              "id": "152894",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:13:34+00:00"
+            },
+            {
+              "id": "152904",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:28:13+00:00"
+            },
+            {
+              "id": "152905",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:30:23+00:00"
+            },
+            {
+              "id": "152918",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:45:37+00:00"
+            },
+            {
+              "id": "152934",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:58:34+00:00"
+            },
+            {
+              "id": "152935",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:02:04+00:00"
+            },
+            {
+              "id": "152938",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:03:50+00:00"
+            },
+            {
+              "id": "152940",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Oncology/ Hematology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:04:49+00:00"
+            },
+            {
+              "id": "152957",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:22:30+00:00"
+            },
+            {
+              "id": "152961",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:27:20+00:00"
+            },
+            {
+              "id": "152971",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_ER",
+              "department": "Emergency",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:33:57+00:00"
+            },
+            {
+              "id": "152982",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:38:25+00:00"
+            },
+            {
+              "id": "152990",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:44:46+00:00"
+            },
+            {
+              "id": "153000",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "E. N. T.",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:48:09+00:00"
+            },
+            {
+              "id": "153006",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Physiotherapy",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:55:11+00:00"
+            },
+            {
+              "id": "153007",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Pediatrics & Neonatology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:55:11+00:00"
+            },
+            {
+              "id": "153008",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Neurology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:56:00+00:00"
+            },
+            {
+              "id": "153009",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Internal Medicine",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:56:38+00:00"
+            }
+          ]
+        },
+        {
+          "branchId": "5",
+          "facilityId": "HF-2026-000943",
+          "workItemType": "AUTHORIZATION_SUBMISSION",
+          "workItems": [
+            {
+              "id": "152854",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Pediatrics & Neonatology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T02:46:48+00:00"
+            }
+          ]
+        },
+        {
+          "branchId": "4",
+          "facilityId": "7510",
+          "workItemType": "AUTHORIZATION_SUBMISSION",
+          "workItems": [
+            {
+              "id": "152856",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Surgery",
+              "claimStatus": null,
+              "startDate": "2026-12-01T03:29:03+00:00"
+            },
+            {
+              "id": "152900",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Ophthalmology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:20:02+00:00"
+            },
+            {
+              "id": "152906",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Pediatrics & Neonatology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:31:49+00:00"
+            },
+            {
+              "id": "152926",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Physiotherapy",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:52:58+00:00"
+            },
+            {
+              "id": "152942",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Pediatrics & Neonatology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:06:27+00:00"
+            },
+            {
+              "id": "152943",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:07:01+00:00"
+            },
+            {
+              "id": "152953",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Urology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:19:32+00:00"
+            },
+            {
+              "id": "152964",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:28:17+00:00"
+            },
+            {
+              "id": "152970",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:33:21+00:00"
+            },
+            {
+              "id": "153011",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Oncology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:58:08+00:00"
+            }
+          ]
+        },
+        {
+          "branchId": "4",
+          "facilityId": "MOH-F-1000464",
+          "workItemType": "AUTHORIZATION_SUBMISSION",
+          "workItems": [
+            {
+              "id": "152857",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Surgery",
+              "claimStatus": null,
+              "startDate": "2026-12-01T03:33:06+00:00"
+            },
+            {
+              "id": "152899",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Ophthalmology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:18:32+00:00"
+            },
+            {
+              "id": "152944",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Physiotherapy",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:11:24+00:00"
+            },
+            {
+              "id": "152965",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Physiotherapy",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:29:48+00:00"
+            },
+            {
+              "id": "152972",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Neurology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:34:20+00:00"
+            },
+            {
+              "id": "152987",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Orthopedics",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:42:25+00:00"
+            },
+            {
+              "id": "152992",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:45:46+00:00"
+            },
+            {
+              "id": "153010",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Physiotherapy",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:57:00+00:00"
+            }
+          ]
+        },
+        {
+          "branchId": "5",
+          "facilityId": "MOH-F-1000150",
+          "workItemType": "AUTHORIZATION_SUBMISSION",
+          "workItems": [
+            {
+              "id": "152898",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Ophthalmology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:15:55+00:00"
+            },
+            {
+              "id": "152907",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T05:32:41+00:00"
+            },
+            {
+              "id": "152963",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Pediatrics & Neonatology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:27:45+00:00"
+            },
+            {
+              "id": "152967",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Physiotherapy",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:31:47+00:00"
+            },
+            {
+              "id": "152975",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:35:22+00:00"
+            }
+          ]
+        },
+        {
+          "branchId": "9",
+          "facilityId": "DHA-F-3518383",
+          "workItemType": "AUTHORIZATION_SUBMISSION",
+          "workItems": [
+            {
+              "id": "152945",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Clinical Psychiatry",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:11:54+00:00"
+            },
+            {
+              "id": "152980",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Clinical Psychiatry",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:37:32+00:00"
+            }
+          ]
+        },
+        {
+          "branchId": "10",
+          "facilityId": "DHA-F-7809244",
+          "workItemType": "AUTHORIZATION_SUBMISSION",
+          "workItems": [
+            {
+              "id": "152946",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Dental and Maxillofacial",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:14:36+00:00"
+            },
+            {
+              "id": "152998",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Obstetrics & Gyne & IVF",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:48:01+00:00"
+            },
+            {
+              "id": "153003",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Pediatrics & Neonatology",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:50:30+00:00"
+            }
+          ]
+        },
+        {
+          "branchId": "12",
+          "facilityId": "DHA-F-1988803",
+          "workItemType": "AUTHORIZATION_SUBMISSION",
+          "workItems": [
+            {
+              "id": "152947",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Internal Medicine",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:15:02+00:00"
+            },
+            {
+              "id": "152962",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Internal Medicine",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:27:43+00:00"
+            },
+            {
+              "id": "152983",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Internal Medicine",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:40:04+00:00"
+            },
+            {
+              "id": "152997",
+              "priority": "HIGH",
+              "encounterType": "NO_BED_NO_ER",
+              "department": "Internal Medicine",
+              "claimStatus": null,
+              "startDate": "2026-12-01T06:48:00+00:00"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

@@ -243,5 +243,44 @@ out = distribute({
 check('detail survives a run that placed most of its work',
   [out[0].overflowCount, out[0].overflow.length], [1, 1]);
 
+/* -- equal share ------------------------------------------------------- */
+console.log('equal share');
+
+// Both Phase 1 submission teams run on equal share with no limit at all. Before this was handled,
+// poolFor filtered on capLeft > 0, an uncapped member had capLeft 0, the pool came back empty and
+// the team was allocated nothing.
+const shared = (id, over = {}) =>
+  item(id, { equalShare: true, capacityRules: [], groupMembers: ['u1', 'u2', 'u3'], ...over });
+
+out = distribute({ assignments: [shared('a')], caps: [] });
+check('an equal-share team with no limit still receives work', whoGot(out), { u1: 1 });
+
+// Seven items over three members: 3 / 2 / 2. The rule is a difference of no more than one item.
+out = distribute({
+  assignments: ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => shared(id)),
+  caps: [],
+});
+const spread = Object.values(whoGot(out)).sort((a, b) => b - a);
+check('seven items across three members spread 3/2/2', spread, [3, 2, 2]);
+check('nobody is more than one item ahead', spread[0] - spread[spread.length - 1] <= 1, true);
+
+// Returning Infinity for an absent cap made every member compare equal, and the name tiebreak then
+// handed the whole day to whoever sorted first. This is that regression.
+check('the day does not all land on one member', Object.keys(whoGot(out)).length, 3);
+
+// Work already on the books still counts, so a member who starts behind catches up first.
+out = distribute({
+  assignments: [shared('a'), shared('b')],
+  counts: [{ userId: 'u1', assigned: 5, workItemType: AUTH }],
+  caps: [],
+});
+check('a member who starts loaded is not given the next items', whoGot(out), { u2: 1, u3: 1 });
+
+// A team that is NOT on equal share and has no limit must still be held back: absent capacity
+// means nobody can take it, which is the overflow path, not a free-for-all.
+out = distribute({ assignments: [item('a', { groupMembers: ['u1'], capacityRules: [] })], caps: [] });
+check('a capped team with no limit set allocates nothing', whoGot(out), {});
+
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -1,0 +1,94 @@
+[
+  {
+    "data": {
+      "effectiveAssignmentSettings": [
+        {
+          "userId": 1055,
+          "teamId": 8,
+          "maxClaim": 0,
+          "maxAuth": 70,
+          "source": "TEAM",
+          "__typename": "EffectiveAssignmentSetting"
+        }
+      ]
+    }
+  },
+  {
+    "data": {
+      "effectiveAssignmentSettings": [
+        {
+          "userId": 1057,
+          "teamId": 9,
+          "maxClaim": 0,
+          "maxAuth": 70,
+          "source": "TEAM",
+          "__typename": "EffectiveAssignmentSetting"
+        }
+      ]
+    }
+  },
+  {
+    "data": {
+      "effectiveAssignmentSettings": [
+        {
+          "userId": 1059,
+          "teamId": 10,
+          "maxClaim": 0,
+          "maxAuth": 70,
+          "source": "TEAM",
+          "__typename": "EffectiveAssignmentSetting"
+        }
+      ]
+    }
+  },
+  {
+    "data": {
+      "effectiveAssignmentSettings": [
+        {
+          "userId": 1054,
+          "teamId": 12,
+          "maxClaim": 0,
+          "maxAuth": 70,
+          "source": "TEAM",
+          "__typename": "EffectiveAssignmentSetting"
+        }
+      ]
+    }
+  },
+  {
+    "data": {
+      "effectiveAssignmentSettings": [
+        {
+          "userId": 1056,
+          "teamId": 13,
+          "maxClaim": 0,
+          "maxAuth": 70,
+          "source": "TEAM",
+          "__typename": "EffectiveAssignmentSetting"
+        }
+      ]
+    }
+  },
+  {
+    "data": {
+      "effectiveAssignmentSettings": [
+        {
+          "userId": 979,
+          "teamId": 14,
+          "maxClaim": 0,
+          "maxAuth": 70,
+          "source": "TEAM",
+          "__typename": "EffectiveAssignmentSetting"
+        },
+        {
+          "userId": 1168,
+          "teamId": 14,
+          "maxClaim": 0,
+          "maxAuth": 70,
+          "source": "TEAM",
+          "__typename": "EffectiveAssignmentSetting"
+        }
+      ]
+    }
+  }
+]

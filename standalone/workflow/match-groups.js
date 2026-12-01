@@ -113,10 +113,65 @@ const servedDimensions = raw.data?.allocationDimensions ?? raw.allocationDimensi
 const asAliasMap = (a) =>
   Array.isArray(a) ? Object.fromEntries(a.map((r) => [r.from, r.to])) : (a ?? {});
 
-const dimensions = (servedDimensions ?? DEFAULT_DIMENSIONS).map((d) => ({
-  ...d,
-  aliases: asAliasMap(d.aliases),
-}));
+/**
+ * The served registry REPLACED these defaults, and that silently broke
+ * matching the moment T-0002 started returning it.
+ *
+ * `allocationDimensions` describes the axis as a screen needs it - label,
+ * level, offered, valueType, the pickable values. It does NOT say which field
+ * on a work item carries that axis, nor how to compare it. So a served
+ * FACILITY arrived with no `itemField`, the matcher read `item[undefined]`,
+ * every IN clause failed its "value must be present" test, and the whole queue
+ * fell through to whichever group had no clauses at all. Nothing errored: the
+ * run reported matched == ranked and assigned nobody.
+ *
+ * So merge rather than replace. The server owns what the axis IS; this file
+ * owns how to read it off a work item.
+ */
+const defaultByCode = Object.fromEntries(DEFAULT_DIMENSIONS.map((d) => [d.code, d]));
+
+/**
+ * Axes the SERVER offers under names DEFAULT_DIMENSIONS does not carry.
+ *
+ * The two registries disagree on the high-cost axis: the prototype calls it
+ * ITEM_VALUE, OPTIMA calls it NET. `registry-parity.test.mjs` pins
+ * DEFAULT_DIMENSIONS to the prototype, so the server's vocabulary belongs
+ * here rather than in that list. Without this a NET clause arrives with no
+ * itemField and rejects every item - high cost configured in the UI, stored
+ * in the database, and matching nothing.
+ *
+ * RECEIVER, NETWORK and POLICY_GROUP are `offered: false` in Phase 1, but a
+ * team saved before they were withdrawn still carries clauses on them, and a
+ * clause that cannot be read is worse than one that can.
+ */
+const SERVER_ONLY_DIMENSIONS = {
+  NET: { itemField: 'net', matchMode: 'EXACT', sortOrder: 70 },
+  POLICY_GROUP: { itemField: 'policyGroup', matchMode: 'NORMALISED', sortOrder: 80 },
+  NETWORK: { itemField: 'network', matchMode: 'NORMALISED', sortOrder: 90 },
+  RECEIVER: { itemField: 'receiver', matchMode: 'NORMALISED', sortOrder: 100 },
+};
+const dimensions = (servedDimensions ?? DEFAULT_DIMENSIONS).map((d) => {
+  const base = defaultByCode[d.code] ?? SERVER_ONLY_DIMENSIONS[d.code] ?? {};
+  return {
+    ...base,
+    ...d,
+    itemField: d.itemField ?? base.itemField,
+    matchMode: d.matchMode ?? base.matchMode ?? 'EXACT',
+    sortOrder: d.sortOrder ?? base.sortOrder ?? 999,
+    aliases: asAliasMap(d.aliases ?? base.aliases),
+  };
+});
+
+/**
+ * An axis the server offers that this file cannot read off a work item would
+ * reject everything, exactly as above. Say so loudly rather than routing by it
+ * and quietly matching nothing.
+ */
+for (const d of dimensions) {
+  if (!d.itemField) {
+    console.log(`match-groups: dimension ${d.code} has no itemField - clauses on it cannot match`);
+  }
+}
 const dimByCode = Object.fromEntries(dimensions.map((d) => [d.code, d]));
 
 /* ── matcher, ported from allocation-model.ts ──────────────────────────── */
@@ -163,11 +218,17 @@ function criterionAccepts(c, item) {
   // number on the item means it cannot be shown to be over the threshold, so
   // it falls to a group that is not filtering on value rather than silently
   // counting as cheap.
-  if (c.operator === 'GREATER_THAN') {
+  //
+  // GREATER_THAN_OR_EQUAL is the same claim with the boundary included, and is
+  // what high cost writes: AA-US-002 reads "at or above the amount", and under
+  // the strict operator a claim of exactly AED 3,000 fell out of the high-cost
+  // group. Both are handled here because teams saved before the inclusive
+  // operator existed still carry the strict one.
+  if (c.operator === 'GREATER_THAN' || c.operator === 'GREATER_THAN_OR_EQUAL') {
     const n = Number(rawVal);
     const threshold = Number((c.values ?? [])[0]);
     if (!present || !Number.isFinite(n) || !Number.isFinite(threshold)) return false;
-    return n > threshold;
+    return c.operator === 'GREATER_THAN' ? n > threshold : n >= threshold;
   }
 
   const set = new Set((c.values ?? []).map((v) => keyFor(dim, v)));
@@ -189,13 +250,90 @@ function rejectingCriterion(criteria, item) {
  * How narrow a rule is. Constraining more dimensions always beats constraining
  * fewer, so the count leads; within that, naming one value beats naming six.
  */
+/**
+ * The team's capacity as OPTIMA now stores it (OPTIMA-5499 / AA-US-003): one daily limit counted
+ * in bill numbers, plus a switch for whether work above it still goes out.
+ *
+ * Distribute still thinks in the v1 AUTH/CLAIM families, because that is what T-004's
+ * assignment settings are keyed by and they remain the fallback. A v2 team has a single limit, so
+ * it is published as the CLAIM rule - the Phase 1 teams are all claim teams. AUTH is left to the
+ * T-004 fallback: nothing in the team model says anything about authorisations, and inventing a
+ * limit for them here would cap a pre-authorisation team at the coding team's number.
+ *
+ * `team.capacities` is honoured first so a gateway still publishing the old shape keeps working.
+ */
+function capacityRulesOf(team) {
+  if (Array.isArray(team.capacities) && team.capacities.length) return team.capacities;
+  if (typeof team.dailyLimit !== 'number') return [];
+  return [{
+    family: 'CLAIM',
+    limit: team.dailyLimit,
+    // The second half of Medical Coding OP's capacity: up to 250 bill numbers
+    // AND up to 180 visits, whichever is reached first (AA-US-003, AA-US-010).
+    // Null means the team sets no visit limit, which is every team but coding.
+    visitLimit: typeof team.dailyVisitLimit === 'number' ? team.dailyVisitLimit : null,
+    allowExceed: team.allowExceedCapacity === true,
+  }];
+}
+
+/**
+ * One member's own limit, which replaces the team's while capacity is per member. OPTIMA keeps
+ * these on the team as `memberCapacities`; the older shape carried `capacityOverride` on the
+ * member row, and that is still read so a stale gateway keeps working.
+ */
+function memberCapOf(team, member) {
+  const uid = String(member.id ?? member.userId);
+  const own = (team.memberCapacities ?? []).find((c) => String(c.userId) === uid);
+  if (own && typeof own.dailyLimit === 'number') return own.dailyLimit;
+  return member.capacityOverride ?? null;
+}
+
+/**
+ * The members of this team whose OWN facility is the one the item came from.
+ *
+ * "A member receives work from their own facility first. Only when their own
+ * facility has no more eligible work is spare capacity used for other
+ * facilities." (AA-US-007, and the same rule in 010, 012 and 013.)
+ *
+ * Resolved here rather than in Distribute because the comparison needs the
+ * FACILITY dimension's own normalisation and alias table - a work item carries
+ * a health licence and one facility can hold several, so a raw string compare
+ * would say no to a member who does work there.
+ *
+ * `defaultBranch` is OPTIMA's own answer to "own facility"; `branches` is the
+ * wider set a member may work and is deliberately NOT used, or every member of
+ * a multi-branch vendor would own every facility.
+ */
+function ownFacilityMembersOf(team, group, item) {
+  const dim = dimByCode.FACILITY;
+  const key = (v) => keyFor(dim, v);
+  const want = key(item.facilityId);
+  if (!want) return [];
+  const byId = Object.fromEntries(
+    (team.members ?? []).map((m) => [String(m.userId ?? m.id), m]),
+  );
+  return availableMembers(group, team)
+    .map((m) => String(m.id ?? m.userId))
+    .filter((uid) => {
+      const own = byId[uid]?.user?.defaultBranch?.healthLicense;
+      return own != null && key(own) === want;
+    });
+}
+
+/** The same, for the visit half of the limit. */
+function memberVisitCapOf(team, member) {
+  const uid = String(member.id ?? member.userId);
+  const own = (team.memberCapacities ?? []).find((c) => String(c.userId) === uid);
+  return own && typeof own.dailyVisitLimit === 'number' ? own.dailyVisitLimit : null;
+}
+
 function specificityOf(criteria) {
   let constrained = 0;
   let narrowness = 0;
   for (const c of criteria ?? []) {
     if (c.operator === 'ANY' || !(c.values ?? []).length) continue;
     constrained += 1;
-    // GREATER_THAN carries one value and so scores a full 100, which is what
+    // The threshold operators carry one value and so score a full 100, which is what
     // sends an expensive claim to the high-cost group over the general one.
     narrowness += c.operator === 'NOT_IN' ? 1 : Math.floor(100 / c.values.length);
   }
@@ -275,8 +413,29 @@ function servesFacility(team, item) {
  * Absent field means available: an older T-0002 that does not select
  * unavailableToday must not silently empty every pool.
  */
-const availableMembers = (g) =>
-  (g.members ?? []).filter((m) => m.unavailableToday !== true);
+const availableMembers = (g, team) => {
+  // A group's roster arrives one of two ways. The prototype and the captured
+  // fixtures carry `members[]` objects; the real OptimaTeamGroup serves
+  // `memberIds` (raw ids) and its `members` are plain Users with no
+  // unavailability on them. Selecting only `memberIds` therefore left this
+  // returning [] - every group resolved to nobody, nothing was ever assigned,
+  // and the run still reported success with matched == ranked.
+  const roster = (g.members ?? []).length
+    ? g.members
+    : (g.memberIds ?? []).map((id) => ({ id: String(id) }));
+
+  // Unavailability lives on the TEAM's member rows (OptimaTeamMember), never
+  // on a group's. Look it up there when the group rows cannot carry it.
+  const away = new Set(
+    ((team && team.members) || [])
+      .filter((m) => m.unavailableToday === true)
+      .map((m) => String(m.userId ?? m.id)),
+  );
+
+  return roster.filter(
+    (m) => m.unavailableToday !== true && !away.has(String(m.id ?? m.userId)),
+  );
+};
 
 /* ── match ─────────────────────────────────────────────────────────────── */
 
@@ -320,7 +479,7 @@ for (const item of ranked) {
   // allocates the same way; array order is insertion order and is not stable.
   candidates.sort((a, b) => b.spec - a.spec || String(a.group.id).localeCompare(String(b.group.id)));
   const best = candidates[0];
-  const members = availableMembers(best.group).map((m) => String(m.id ?? m.userId));
+  const members = availableMembers(best.group, best.team).map((m) => String(m.id ?? m.userId));
   members.forEach((m) => memberIds.add(m));
 
   assignments.push({
@@ -333,21 +492,32 @@ for (const item of ranked) {
     // Total roster vs who can actually take work today. Distribute needs both
     // to tell "nobody is in this group" from "everybody in it is on leave",
     // which send a supervisor to two different places.
-    groupRoster: (best.group.members ?? []).length,
+    groupRoster: ((best.group.members ?? []).length || (best.group.memberIds ?? []).length),
     // Capacity rides with the team that won, because it is the team's own
     // setting. Per-member overrides come along on the member rows.
-    capacityRules: best.team.capacities ?? [],
+    capacityRules: capacityRulesOf(best.team),
     uniformCapacity: best.team.uniformCapacity !== false,
+    // The team shares the day's work out evenly and uses no limit at all (AA-US-003).
+    equalShare: best.team.equalShare === true,
     memberCaps: Object.fromEntries(
-      availableMembers(best.group).map((m) => [
+      availableMembers(best.group, best.team).map((m) => [
         String(m.id ?? m.userId),
-        m.capacityOverride ?? null,
+        memberCapOf(best.team, m),
+      ]),
+    ),
+    // Who may take this item from their own facility. Distribute offers these
+    // first and falls through to the rest only when none of them has room.
+    ownFacilityMembers: ownFacilityMembersOf(best.team, best.group, item),
+    memberVisitCaps: Object.fromEntries(
+      availableMembers(best.group, best.team).map((m) => [
+        String(m.id ?? m.userId),
+        memberVisitCapOf(best.team, m),
       ]),
     ),
     // Every group that accepted, narrowest first, so Distribute can fall
     // through to the next one when the winner has no capacity left.
     groupFallbacks: candidates.slice(1).map((c) => {
-      const ids = availableMembers(c.group).map((m) => String(m.id ?? m.userId));
+      const ids = availableMembers(c.group, c.team).map((m) => String(m.id ?? m.userId));
       // Fallback members need capacity fetched too, or Distribute reads them
       // as zero and the fallback can never fire.
       ids.forEach((m) => memberIds.add(m));

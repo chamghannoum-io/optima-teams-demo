@@ -1,0 +1,32 @@
+[
+  {
+    "data": {
+      "assignWorkItems": {
+        "success": true,
+        "message": "Successfully assigned 2 work items",
+        "totalCount": 2,
+        "__typename": "AssignmentResult"
+      }
+    }
+  },
+  {
+    "data": {
+      "assignWorkItems": {
+        "success": true,
+        "message": "Successfully assigned 1 work items",
+        "totalCount": 1,
+        "__typename": "AssignmentResult"
+      }
+    }
+  },
+  {
+    "data": {
+      "assignWorkItems": {
+        "success": true,
+        "message": "Successfully assigned 1 work items",
+        "totalCount": 1,
+        "__typename": "AssignmentResult"
+      }
+    }
+  }
+]

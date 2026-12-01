@@ -1,0 +1,37 @@
+# gitleaks configuration.
+#
+# Extends the default ruleset - it is never replaced, only added to, so every
+# stock rule still applies. Each allowlist entry below is a VERIFIED false
+# positive with the reason written down; nothing here exists to make a real
+# finding go away.
+
+[extend]
+useDefault = true
+
+[[rules]]
+# Keep the stock generic-api-key rule, but teach it that a Neurix credential
+# ID is a reference, not a credential.
+id = "generic-api-key"
+
+  [rules.allowlist]
+  description = """
+  Neurix credentialId: the UUID of a credential held in the Neurix credential
+  store, not the credential itself. A workflow node authenticates as
+  { "auth": { "kind": "header", "credentialId": "<uuid>" } } and the secret is
+  resolved server-side at run time - it is never in the DSL, the repo, or the
+  export. This is the mechanism that REPLACED the v1 n8n trigger's hardcoded
+  X-API-Key, so flagging it would discourage the fix.
+
+  Scoped to the generated Neurix workflows and their generator. A real key in
+  these files would not match this regex: Neurix credential ids are UUIDs and
+  gateway keys are not.
+  """
+  regexTarget = "match"
+  regexes = [
+    '''credentialId["'\s:=]+[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}''',
+    '''GATEWAY_CREDENTIAL\s*=\s*['"][0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}['"]''',
+  ]
+  paths = [
+    '''standalone/workflow/neurix/build-neurix\.mjs''',
+    '''docs/neurix/.*\.cortex\.json''',
+  ]

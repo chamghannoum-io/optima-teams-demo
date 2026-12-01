@@ -1,0 +1,364 @@
+[
+ {
+  "data": {
+   "optimaTeams": [
+    {
+     "branches": [
+      {
+       "id": "QnJhbmNoOjM=",
+       "healthLicense": "DHA-F-0046775"
+      },
+      {
+       "id": "QnJhbmNoOjY=",
+       "healthLicense": "DHA-F-0000792"
+      }
+     ],
+     "createdDate": "2026-08-12T08:04:03+00:00",
+     "description": "All departments - IP",
+     "name": "Authorization Team IP (Dubai)",
+     "nameAr": "Authorization Team IP (Dubai)",
+     "tag": "auth-resubmission, auth-submission, encounter_ip, department-anesthesia, department-cardiology, department-clinical-psychiatry, department-cosmetrix, department-dental-and-maxillofacial, department-dermatalogy, department-dietician-nutrition, department-E.N.T, department-emergency, department-ICU, department-internal-medicine",
+     "usersDetails": [
+      {
+       "id": "VXNlcjoxMDY1",
+       "firstName": "Member",
+       "lastName": "U1",
+       "email": "member1@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMDYx",
+       "firstName": "Member",
+       "lastName": "U2",
+       "email": "member2@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMDY2",
+       "firstName": "Member",
+       "lastName": "U3",
+       "email": "member3@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMDY0",
+       "firstName": "Member",
+       "lastName": "U4",
+       "email": "member4@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMDYy",
+       "firstName": "Member",
+       "lastName": "U5",
+       "email": "member5@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMDYw",
+       "firstName": "Member",
+       "lastName": "U6",
+       "email": "member6@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMDYz",
+       "firstName": "Member",
+       "lastName": "U7",
+       "email": "member7@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMDY4",
+       "firstName": "Member",
+       "lastName": "U8",
+       "email": "member8@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      }
+     ],
+     "active": true,
+     "id": "16"
+    },
+    {
+     "branches": [
+      {
+       "id": "QnJhbmNoOjM=",
+       "healthLicense": "DHA-F-0046775"
+      }
+     ],
+     "createdDate": "2026-08-06T08:24:12+00:00",
+     "description": "Anesthesia, Oncology/ Hematology, Surgery (plastic, briatric, vascular) ,Cardiology Services, Home Care Services (manual)",
+     "name": "Authorization Team OP (Dubai)",
+     "nameAr": "Authorization Team OP (Dubai)",
+     "tag": "auth-resubmission, auth-submission, department-anesthesia, department-oncology, department-surgery, department-cardiology, encounter_op",
+     "usersDetails": [
+      {
+       "id": "VXNlcjo5Nzk=",
+       "firstName": "Member",
+       "lastName": "U9",
+       "email": "member9@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMTY4",
+       "firstName": "Member",
+       "lastName": "U10",
+       "email": "member10@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      }
+     ],
+     "active": true,
+     "id": "14"
+    },
+    {
+     "branches": [
+      {
+       "id": "QnJhbmNoOjM=",
+       "healthLicense": "DHA-F-0046775"
+      }
+     ],
+     "createdDate": "2026-08-06T08:17:28+00:00",
+     "description": "Orthopedics, Neurology (Headache and Migraine), Neurosurgery, Rheumatology, Physiotherapy",
+     "name": "Authorization Team OP (Dubai)",
+     "nameAr": "Authorization Team OP (Dubai)",
+     "tag": "auth-resubmission, auth-submission, department-orthopedics, department-neurology, department-neurosurgery, department-rheumatology, department-physiotherapy, encounter_op",
+     "usersDetails": [
+      {
+       "id": "VXNlcjoxMDU2",
+       "firstName": "Member",
+       "lastName": "U11",
+       "email": "member11@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjo5Nzk=",
+       "firstName": "Member",
+       "lastName": "U12",
+       "email": "member12@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMTY4",
+       "firstName": "Member",
+       "lastName": "U13",
+       "email": "member13@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      }
+     ],
+     "active": true,
+     "id": "13"
+    },
+    {
+     "branches": [
+      {
+       "id": "QnJhbmNoOjM=",
+       "healthLicense": "DHA-F-0046775"
+      }
+     ],
+     "createdDate": "2026-08-06T08:13:30+00:00",
+     "description": "Manual - Health Pkg, Dermatalogy, Urology, Internal Medicine (Allergy & Immunology, Pulmonology, Endocrinology)",
+     "name": "Authorization Team OP (Dubai)",
+     "nameAr": "Authorization Team OP (Dubai)",
+     "tag": "auth-resubmission, auth-submission, department-dermatalogy, department-urology, department-internal-medicine",
+     "usersDetails": [
+      {
+       "id": "VXNlcjoxMDU0",
+       "firstName": "Member",
+       "lastName": "U14",
+       "email": "member14@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjo5Nzk=",
+       "firstName": "Member",
+       "lastName": "U15",
+       "email": "member15@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMTY4",
+       "firstName": "Member",
+       "lastName": "U16",
+       "email": "member16@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      }
+     ],
+     "active": true,
+     "id": "12"
+    },
+    {
+     "branches": [
+      {
+       "id": "QnJhbmNoOjM=",
+       "healthLicense": "DHA-F-0046775"
+      }
+     ],
+     "createdDate": "2026-08-06T08:04:50+00:00",
+     "description": "Internal Medicine (Gastroenterology), Family Medicine, Podiatry",
+     "name": "Authorization Team OP (Dubai)",
+     "nameAr": "Authorization Team OP (Dubai)",
+     "tag": "auth-resubmission, auth-submission, department-internal-medicine, department-podiatry, encounter_op",
+     "usersDetails": [
+      {
+       "id": "VXNlcjo5Nzk=",
+       "firstName": "Member",
+       "lastName": "U17",
+       "email": "member17@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMTY4",
+       "firstName": "Member",
+       "lastName": "U18",
+       "email": "member18@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      }
+     ],
+     "active": true,
+     "id": "11"
+    },
+    {
+     "branches": [
+      {
+       "id": "QnJhbmNoOjM=",
+       "healthLicense": "DHA-F-0046775"
+      }
+     ],
+     "createdDate": "2026-08-06T08:01:57+00:00",
+     "description": "E. N. T., Ophthalmology, Nephrology, Hyperbaric Medicine",
+     "name": "Authorization Team OP (Dubai)",
+     "nameAr": "Authorization Team OP (Dubai)",
+     "tag": "auth-resubmission, auth-submission, department-E.N.T, department-ophthalmology, department-internal-medicine, encounter_op",
+     "usersDetails": [
+      {
+       "id": "VXNlcjo5Nzk=",
+       "firstName": "Member",
+       "lastName": "U19",
+       "email": "member19@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMDU5",
+       "firstName": "Member",
+       "lastName": "U20",
+       "email": "member20@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMTY4",
+       "firstName": "Member",
+       "lastName": "U21",
+       "email": "member21@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      }
+     ],
+     "active": true,
+     "id": "10"
+    },
+    {
+     "branches": [
+      {
+       "id": "QnJhbmNoOjM=",
+       "healthLicense": "DHA-F-0046775"
+      }
+     ],
+     "createdDate": "2026-08-06T07:55:41+00:00",
+     "description": "Obstetrics & Gyne & IVF, Pediatrics & Neonatology, Psychiatry/Psychology, Diet & Nutrition",
+     "name": "Authorization Team OP (Dubai)",
+     "nameAr": "Authorization Team OP (Dubai)",
+     "tag": "auth-resubmission, auth-submission, department-obstetrics-gyne-IVF, department-pediatrics-neonatology, department-psychiatry, department-clinical-psychiatry, department-dietician-nutrition, encounter_op",
+     "usersDetails": [
+      {
+       "id": "VXNlcjo5Nzk=",
+       "firstName": "Member",
+       "lastName": "U22",
+       "email": "member22@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMDU3",
+       "firstName": "Member",
+       "lastName": "U23",
+       "email": "member23@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMTY4",
+       "firstName": "Member",
+       "lastName": "U24",
+       "email": "member24@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      }
+     ],
+     "active": true,
+     "id": "9"
+    },
+    {
+     "branches": [
+      {
+       "id": "QnJhbmNoOjM=",
+       "healthLicense": "DHA-F-0046775"
+      }
+     ],
+     "createdDate": "2026-08-06T07:50:09+00:00",
+     "description": "Dental and Maxillofacial (manual), Back Office Queries (manual), Radiotherapy (manual)",
+     "name": "Authorization Team OP (Dubai)",
+     "nameAr": "Authorization Team OP (Dubai)",
+     "tag": "auth-submission, auth-resubmission, department-dental-and-maxillofacial, encounter_op",
+     "usersDetails": [
+      {
+       "id": "VXNlcjoxMDU1",
+       "firstName": "Member",
+       "lastName": "U25",
+       "email": "member25@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjo5Nzk=",
+       "firstName": "Member",
+       "lastName": "U26",
+       "email": "member26@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      },
+      {
+       "id": "VXNlcjoxMTY4",
+       "firstName": "Member",
+       "lastName": "U27",
+       "email": "member27@example.invalid",
+       "appRole": "USER",
+       "isActive": true
+      }
+     ],
+     "active": true,
+     "id": "8"
+    }
+   ]
+  }
+ }
+]
