@@ -56,7 +56,11 @@ const TOOLS = {
     query: `query ($filter: OptimaTeamFilterInput) {
       optimaTeams(filter: $filter) {
         id name active division encounterScope logicAxis facilityId
-        criteria { dimension operator values }
+        # locked is selected on the TEAM's criteria only. It says whether a
+        # group may restate that dimension; mergeCriteria takes the team's
+        # clause over the group's where it is set. A group's criteria never
+        # carry it. See CRITERIA-CONTRACT.md, "The lock".
+        criteria { dimension operator values locked }
         branches { id name healthLicense }
         # Capacity belongs to the team, so it travels with the team. The wizard
         # edits exactly these, which is why reading them from a second call was

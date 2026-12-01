@@ -113,10 +113,44 @@ const servedDimensions = raw.data?.allocationDimensions ?? raw.allocationDimensi
 const asAliasMap = (a) =>
   Array.isArray(a) ? Object.fromEntries(a.map((r) => [r.from, r.to])) : (a ?? {});
 
-const dimensions = (servedDimensions ?? DEFAULT_DIMENSIONS).map((d) => ({
-  ...d,
-  aliases: asAliasMap(d.aliases),
-}));
+/**
+ * The served registry REPLACED these defaults, and that silently broke
+ * matching the moment T-0002 started returning it.
+ *
+ * `allocationDimensions` describes the axis as a screen needs it - label,
+ * level, offered, valueType, the pickable values. It does NOT say which field
+ * on a work item carries that axis, nor how to compare it. So a served
+ * FACILITY arrived with no `itemField`, the matcher read `item[undefined]`,
+ * every IN clause failed its "value must be present" test, and the whole queue
+ * fell through to whichever group had no clauses at all. Nothing errored: the
+ * run reported matched == ranked and assigned nobody.
+ *
+ * So merge rather than replace. The server owns what the axis IS; this file
+ * owns how to read it off a work item.
+ */
+const defaultByCode = Object.fromEntries(DEFAULT_DIMENSIONS.map((d) => [d.code, d]));
+const dimensions = (servedDimensions ?? DEFAULT_DIMENSIONS).map((d) => {
+  const base = defaultByCode[d.code] ?? {};
+  return {
+    ...base,
+    ...d,
+    itemField: d.itemField ?? base.itemField,
+    matchMode: d.matchMode ?? base.matchMode ?? 'EXACT',
+    sortOrder: d.sortOrder ?? base.sortOrder ?? 999,
+    aliases: asAliasMap(d.aliases ?? base.aliases),
+  };
+});
+
+/**
+ * An axis the server offers that this file cannot read off a work item would
+ * reject everything, exactly as above. Say so loudly rather than routing by it
+ * and quietly matching nothing.
+ */
+for (const d of dimensions) {
+  if (!d.itemField) {
+    console.log(`match-groups: dimension ${d.code} has no itemField - clauses on it cannot match`);
+  }
+}
 const dimByCode = Object.fromEntries(dimensions.map((d) => [d.code, d]));
 
 /* ── matcher, ported from allocation-model.ts ──────────────────────────── */
@@ -315,8 +349,29 @@ function servesFacility(team, item) {
  * Absent field means available: an older T-0002 that does not select
  * unavailableToday must not silently empty every pool.
  */
-const availableMembers = (g) =>
-  (g.members ?? []).filter((m) => m.unavailableToday !== true);
+const availableMembers = (g, team) => {
+  // A group's roster arrives one of two ways. The prototype and the captured
+  // fixtures carry `members[]` objects; the real OptimaTeamGroup serves
+  // `memberIds` (raw ids) and its `members` are plain Users with no
+  // unavailability on them. Selecting only `memberIds` therefore left this
+  // returning [] - every group resolved to nobody, nothing was ever assigned,
+  // and the run still reported success with matched == ranked.
+  const roster = (g.members ?? []).length
+    ? g.members
+    : (g.memberIds ?? []).map((id) => ({ id: String(id) }));
+
+  // Unavailability lives on the TEAM's member rows (OptimaTeamMember), never
+  // on a group's. Look it up there when the group rows cannot carry it.
+  const away = new Set(
+    ((team && team.members) || [])
+      .filter((m) => m.unavailableToday === true)
+      .map((m) => String(m.userId ?? m.id)),
+  );
+
+  return roster.filter(
+    (m) => m.unavailableToday !== true && !away.has(String(m.id ?? m.userId)),
+  );
+};
 
 /* ── match ─────────────────────────────────────────────────────────────── */
 
@@ -360,7 +415,7 @@ for (const item of ranked) {
   // allocates the same way; array order is insertion order and is not stable.
   candidates.sort((a, b) => b.spec - a.spec || String(a.group.id).localeCompare(String(b.group.id)));
   const best = candidates[0];
-  const members = availableMembers(best.group).map((m) => String(m.id ?? m.userId));
+  const members = availableMembers(best.group, best.team).map((m) => String(m.id ?? m.userId));
   members.forEach((m) => memberIds.add(m));
 
   assignments.push({
@@ -373,7 +428,7 @@ for (const item of ranked) {
     // Total roster vs who can actually take work today. Distribute needs both
     // to tell "nobody is in this group" from "everybody in it is on leave",
     // which send a supervisor to two different places.
-    groupRoster: (best.group.members ?? []).length,
+    groupRoster: ((best.group.members ?? []).length || (best.group.memberIds ?? []).length),
     // Capacity rides with the team that won, because it is the team's own
     // setting. Per-member overrides come along on the member rows.
     capacityRules: capacityRulesOf(best.team),
@@ -381,7 +436,7 @@ for (const item of ranked) {
     // The team shares the day's work out evenly and uses no limit at all (AA-US-003).
     equalShare: best.team.equalShare === true,
     memberCaps: Object.fromEntries(
-      availableMembers(best.group).map((m) => [
+      availableMembers(best.group, best.team).map((m) => [
         String(m.id ?? m.userId),
         memberCapOf(best.team, m),
       ]),
@@ -389,7 +444,7 @@ for (const item of ranked) {
     // Every group that accepted, narrowest first, so Distribute can fall
     // through to the next one when the winner has no capacity left.
     groupFallbacks: candidates.slice(1).map((c) => {
-      const ids = availableMembers(c.group).map((m) => String(m.id ?? m.userId));
+      const ids = availableMembers(c.group, c.team).map((m) => String(m.id ?? m.userId));
       // Fallback members need capacity fetched too, or Distribute reads them
       // as zero and the fallback can never fire.
       ids.forEach((m) => memberIds.add(m));

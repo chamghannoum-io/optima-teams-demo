@@ -5,6 +5,128 @@ is still open. Newest session first.
 
 ---
 
+## 2026-11-18, v2 on Neurix
+
+### The ask
+
+Scope what v2 looks like on the updated model, outline the GraphQL changes, and
+build the workflows on Neurix via its MCP server.
+
+### What was built
+
+Two drafts in `Cham/Auto Allocate`, replacing the v1 n8n pair:
+
+| | Neurix id | Nodes |
+|---|---|---|
+| RCM Auto-Allocate v2 - Engine | `ec195fbd-bcf9-482c-bb19-dc9f6d643a32` | 17 |
+| RCM Auto-Allocate v2 - Nightly | `ca6cf80d-ec9d-49f7-81b5-ca62dddc4a00` | 3 |
+
+Neither is published. The scope doc is `docs/NEURIX-V2-SCOPE.md`; the DSL is
+generated into `docs/neurix/*.cortex.json` by `workflow/neurix/build-neurix.mjs`
+and is in `npm test` via `--check`.
+
+**The matcher is not reimplemented.** `match-groups.js` and `distribute.js` run
+on Neurix verbatim behind `neurix/adapter.js`, so the tests that already cover
+them cover the engine that runs there. `neurix-parity.test.mjs` runs both forms
+against the same fixture and asserts identical totals, the same assignee for
+every item, and the same rejection reason for every unmatched one.
+
+### Decisions taken
+
+1. **Single pass now, chaining later.** The engine does the whole estate in one
+   run, as the n8n v2 does, so the port is verifiable against known-good
+   numbers. Per-facility chaining is phase 2 and has to land before the nightly
+   schedule meets 21,648 items, because Temporal terminates oversized runs with
+   no error and no failed node.
+2. **The commit gate is pinned, not configured.** `extractInfo` carries
+   `FORCE_DRY_RUN = true`, so `Step 4 - Assign` is unreachable whatever the
+   caller sends. A test asserts the shipped DSL still has it.
+3. **The gateway key is a credential reference**, never in the DSL. The
+   workspace already had an `X-API-Key` credential; the v1 trigger carried the
+   key in its node headers, which is the single best reason this moved.
+
+### Four things Neurix forced, all of which fail silently
+
+- **HTTP output is `{status, body}`.** Reading `$json.data` gives undefined,
+  which the matcher reads as "nothing matched" rather than as a failure - a
+  green run that allocated nothing. The adapter strips it, and a test asserts
+  the bare sources genuinely cannot see through the envelope.
+- **`Loop.over` takes a path, not an expression.** A `.map().filter()` there
+  passes validation and resolves to null at run time. Caught by probing, not by
+  the validator. Hence the `Assign Batches` node.
+- **An HTTP node may not fan out per item** - observed making one call for many
+  items. Distribute emits one item per assignee, so a plain node there would
+  have assigned the first batch and reported success. The `Loop` container was
+  verified firing T-0005 exactly 15 times for 15 batches.
+- **A schedule does not wait for a publish.** Creating the Nightly with
+  `scheduleCron` armed it on an unpublished draft; `nextFireTimes` read midnight
+  Dubai that same night. Now `enabled: false`, `schedulePaused: true`.
+
+### Verified
+
+| | |
+|---|---|
+| Neurix sandbox, captured fixture | 220 ranked / 152 matched / 152 assigned / 68 unmatched / 0 overflow, 15 batches, 41 members |
+| Local n8n form, same fixture | identical on every one of those |
+| Commit path, gate opened in a throwaway | 15 T-0005 calls for 15 batches |
+| `npm test` | 59 matcher, 28 distribute, 29 parity, 28 model, 19 availability, 7 neurix-parity, smoke green, 59 documents valid, both builds in sync |
+
+### The live smoke test
+
+Run `39dea290-ec11-4bcd-aa2f-8bc5bb0f784d`, PRODUCTION, gate pinned:
+**FAILED at `t1` with HTTP 401 after 122 ms.**
+
+A 401 is a response, not a connection error, so reachability to
+`api.uae.iohealth.com` from Neurix is now proven - the last thing §5 could only
+guess at. What fails is auth: the `X-API-Key` credential is not accepted. That
+cannot be diagnosed over MCP, which returns credential metadata only and never
+the value or header name. It is a human step in Settings -> Credentials, and no
+part of the engine changes when it is fixed, because the DSL references the
+credential by id.
+
+A direct curl to the gateway to compare against the v1 key was refused by the
+sandbox as a production read, and was not worked around.
+
+**One real bug came out of the smoke test**, found by reading the failed run's
+resolved config rather than from the failure itself: `adapter.js` was injected
+with `String.replace`, which substitutes only the FIRST occurrence, so
+`$input.first()` carried a literal `__UPSTREAM__` and would have thrown on any
+node that called it. Nothing calls it today - `rank-items.js` uses
+`$input.all()` - so it was latent. Now `replaceAll`, with the same fix in the
+parity test.
+
+### Fixed on the way
+
+`server.mjs` was not selecting `Criterion.locked` in its T-0002 operation,
+although the field has been `Boolean!` since round 4 and `BACKEND-CHANGES.md`
+documents it as part of that contract. Behaviour was unaffected (the engine
+prefers `effectiveCriteria`, where the lock is already merged), but the file
+that is meant to be the executable reference for the operation did not match
+the contract it defines. `npm test` never imports `server.mjs`, which is how it
+went unnoticed and is worth closing separately.
+
+### Raised, not fixed
+
+**Encrypted Neurix workspace variables are readable in plaintext from any Code
+node** via `ctx.__vars__`. Two SGH credentials are exposed this way to anyone
+with `workflow:edit`. The allocation engine does not read them. Worth raising
+with whoever operates the instance and treating those two as disclosed.
+
+The v1 midnight trigger's hardcoded gateway key is still live and still wants
+rotating - v2 not using it does not un-expose it.
+
+### Next
+
+1. One real `dryRun` run against the gateway, to prove reachability.
+2. Phase 2 chaining before the schedule is ever armed at full volume.
+3. `rcm_allocate_engine_url` workspace variable, which the Nightly reads and
+   which does not exist yet.
+4. Backend, unchanged in priority: `department` on resubmissions and claim
+   submissions (32.5% of the queue), and `GREATER_THAN` on the gateway before
+   any production team is configured with high cost.
+
+---
+
 ## 2026-10-09, high cost on the group, supervisors on step 1
 
 ### The ask

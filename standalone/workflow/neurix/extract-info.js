@@ -11,14 +11,27 @@
 //    engine whether the result is an object or its stringification; raw bytes
 //    are not ambiguous, and this is a nightly job that cannot be watched.
 
-// SAFETY GATE. While this is true, `Commit?` can only take the dry path and
-// `Step 4 - Assign` is unreachable whatever the caller sends. Flip it to false
-// to let `body.dryRun` decide, which is the n8n behaviour.
-const FORCE_DRY_RUN = true;
+// The blanket gate is OFF: `body.dryRun` decides, which is the n8n behaviour.
+// What replaces it is narrower and is about WHERE, not whether - see below.
+const FORCE_DRY_RUN = false;
+
+/**
+ * Endpoints a run must never write to by omission.
+ *
+ * `dryRun` defaults to false, so a caller that forgets the flag COMMITS. That
+ * is tolerable against dev and unacceptable against the production estate, and
+ * the difference between the two is one hostname in a field the caller sets.
+ * So production needs `allowProductionCommit: true` said out loud; everywhere
+ * else the caller's own flag is honoured.
+ */
+const PRODUCTION_HOSTS = ['api.sgh.iohealth.com'];
 
 const w = $('Webhook').first().json;
 const h = w.headers || {};
 const b = w.body || {};
+
+const optimaUrl = b.optimaUrl ?? 'https://api.opt-dev.iohealth.com/gateway/graphql';
+const targetsProduction = PRODUCTION_HOSTS.some((host) => String(optimaUrl).includes(host));
 
 const payload = { fromDate: b.fromDate, toDate: b.toDate };
 if (Array.isArray(b.branchIds) && b.branchIds.length) payload.branchIds = b.branchIds;
@@ -26,27 +39,14 @@ if (Array.isArray(b.workItemTypes) && b.workItemTypes.length) {
   payload.workItemTypes = b.workItemTypes;
 }
 
-// The caller may send a Cortex component block; otherwise the well-known
-// codes. T-004 is three digits on purpose - that is how it is registered in
-// the gateway, and every other tool is four.
-const served = (b.components && b.components[0] && b.components[0].components) || [];
-const codeFor = (want, fallback) => {
-  const hit = served.find((c) => String(c.componentCode || '').includes(want));
-  return (hit && hit.componentCode) || fallback;
-};
-const tools = {
-  T0001: codeFor('T-0001', 'T-0001'),
-  T0002: codeFor('T-0002', 'T-0002'),
-  T0003: codeFor('T-0003', 'T-0003'),
-  T0004: codeFor('T-004', 'T-004'),
-  T0005: codeFor('T-0005', 'T-0005'),
-};
-
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 const now = new Date();
 
-const dryRun = FORCE_DRY_RUN ? true : b.dryRun === true;
+const dryRun =
+  FORCE_DRY_RUN ||
+  b.dryRun === true ||
+  (targetsProduction && b.allowProductionCommit !== true);
 
 return [{ json: {
   correlationId: h['x-correlation-id'] ?? null,
@@ -56,15 +56,14 @@ return [{ json: {
   // visible in the run output rather than inferred from a negation.
   commit: !dryRun,
   forcedDryRun: FORCE_DRY_RUN,
-  // Defaults to DEV on purpose. The caller normally sends `gatewayBaseUrl`, but a call that
-  // forgets it still has to reach somewhere - and the somewhere it reaches should not be the
-  // production estate. Point it at production explicitly, from the caller, when that is meant.
-  gatewayBaseUrl:
-    b.gatewayBaseUrl
-    ?? 'https://api.cortexflow.dev2.iohealth.com/cortex-component-gateway/api/tool',
-  tools,
+  // Visible in the run output so a dry result is never a mystery.
+  targetsProduction,
+  // Defaults to DEV on purpose. The caller normally sends `optimaUrl`, but a
+  // call that forgets it still has to reach somewhere, and that somewhere must
+  // not be production. Point it at production explicitly, from the caller,
+  // when that is what is meant.
+  optimaUrl,
   payload,
-  t1Body: JSON.stringify({ input: payload }),
   countsFrom: ymd(now),
   countsTo: ymd(new Date(now.getTime() + 86400000)),
 } }];

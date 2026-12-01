@@ -1,0 +1,218 @@
+[
+  {
+    "data": {
+      "usersWorkTypeAssignedCounts": [
+        {
+          "userId": "979",
+          "assigned": 0,
+          "workItemType": "RECONCILIATION"
+        },
+        {
+          "userId": "979",
+          "assigned": 0,
+          "workItemType": "CLAIM_SUBMISSION"
+        },
+        {
+          "userId": "979",
+          "assigned": 0,
+          "workItemType": "CLAIM_RESUBMISSION"
+        },
+        {
+          "userId": "979",
+          "assigned": 0,
+          "workItemType": "CLAIM_VALIDATION"
+        },
+        {
+          "userId": "979",
+          "assigned": 14,
+          "workItemType": "AUTHORIZATION_SUBMISSION"
+        },
+        {
+          "userId": "979",
+          "assigned": 0,
+          "workItemType": "AUTHORIZATION_RESUBMISSION"
+        },
+        {
+          "userId": "1168",
+          "assigned": 0,
+          "workItemType": "RECONCILIATION"
+        },
+        {
+          "userId": "1168",
+          "assigned": 0,
+          "workItemType": "CLAIM_SUBMISSION"
+        },
+        {
+          "userId": "1168",
+          "assigned": 0,
+          "workItemType": "CLAIM_RESUBMISSION"
+        },
+        {
+          "userId": "1168",
+          "assigned": 0,
+          "workItemType": "CLAIM_VALIDATION"
+        },
+        {
+          "userId": "1168",
+          "assigned": 13,
+          "workItemType": "AUTHORIZATION_SUBMISSION"
+        },
+        {
+          "userId": "1168",
+          "assigned": 0,
+          "workItemType": "AUTHORIZATION_RESUBMISSION"
+        },
+        {
+          "userId": "1056",
+          "assigned": 0,
+          "workItemType": "RECONCILIATION"
+        },
+        {
+          "userId": "1056",
+          "assigned": 0,
+          "workItemType": "CLAIM_SUBMISSION"
+        },
+        {
+          "userId": "1056",
+          "assigned": 0,
+          "workItemType": "CLAIM_RESUBMISSION"
+        },
+        {
+          "userId": "1056",
+          "assigned": 0,
+          "workItemType": "CLAIM_VALIDATION"
+        },
+        {
+          "userId": "1056",
+          "assigned": 10,
+          "workItemType": "AUTHORIZATION_SUBMISSION"
+        },
+        {
+          "userId": "1056",
+          "assigned": 0,
+          "workItemType": "AUTHORIZATION_RESUBMISSION"
+        },
+        {
+          "userId": "1054",
+          "assigned": 0,
+          "workItemType": "RECONCILIATION"
+        },
+        {
+          "userId": "1054",
+          "assigned": 0,
+          "workItemType": "CLAIM_SUBMISSION"
+        },
+        {
+          "userId": "1054",
+          "assigned": 0,
+          "workItemType": "CLAIM_RESUBMISSION"
+        },
+        {
+          "userId": "1054",
+          "assigned": 0,
+          "workItemType": "CLAIM_VALIDATION"
+        },
+        {
+          "userId": "1054",
+          "assigned": 14,
+          "workItemType": "AUTHORIZATION_SUBMISSION"
+        },
+        {
+          "userId": "1054",
+          "assigned": 0,
+          "workItemType": "AUTHORIZATION_RESUBMISSION"
+        },
+        {
+          "userId": "1059",
+          "assigned": 0,
+          "workItemType": "RECONCILIATION"
+        },
+        {
+          "userId": "1059",
+          "assigned": 0,
+          "workItemType": "CLAIM_SUBMISSION"
+        },
+        {
+          "userId": "1059",
+          "assigned": 0,
+          "workItemType": "CLAIM_RESUBMISSION"
+        },
+        {
+          "userId": "1059",
+          "assigned": 0,
+          "workItemType": "CLAIM_VALIDATION"
+        },
+        {
+          "userId": "1059",
+          "assigned": 3,
+          "workItemType": "AUTHORIZATION_SUBMISSION"
+        },
+        {
+          "userId": "1059",
+          "assigned": 0,
+          "workItemType": "AUTHORIZATION_RESUBMISSION"
+        },
+        {
+          "userId": "1057",
+          "assigned": 0,
+          "workItemType": "RECONCILIATION"
+        },
+        {
+          "userId": "1057",
+          "assigned": 0,
+          "workItemType": "CLAIM_SUBMISSION"
+        },
+        {
+          "userId": "1057",
+          "assigned": 0,
+          "workItemType": "CLAIM_RESUBMISSION"
+        },
+        {
+          "userId": "1057",
+          "assigned": 0,
+          "workItemType": "CLAIM_VALIDATION"
+        },
+        {
+          "userId": "1057",
+          "assigned": 5,
+          "workItemType": "AUTHORIZATION_SUBMISSION"
+        },
+        {
+          "userId": "1057",
+          "assigned": 0,
+          "workItemType": "AUTHORIZATION_RESUBMISSION"
+        },
+        {
+          "userId": "1055",
+          "assigned": 0,
+          "workItemType": "RECONCILIATION"
+        },
+        {
+          "userId": "1055",
+          "assigned": 0,
+          "workItemType": "CLAIM_SUBMISSION"
+        },
+        {
+          "userId": "1055",
+          "assigned": 0,
+          "workItemType": "CLAIM_RESUBMISSION"
+        },
+        {
+          "userId": "1055",
+          "assigned": 0,
+          "workItemType": "CLAIM_VALIDATION"
+        },
+        {
+          "userId": "1055",
+          "assigned": 6,
+          "workItemType": "AUTHORIZATION_SUBMISSION"
+        },
+        {
+          "userId": "1055",
+          "assigned": 0,
+          "workItemType": "AUTHORIZATION_RESUBMISSION"
+        }
+      ]
+    }
+  }
+]

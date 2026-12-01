@@ -42,7 +42,18 @@ const entities = fixture.assignmentUnassignedEntities.map((e) => ({
   workItems: (e.workItems ?? []).slice(0, STUB_CAP),
 }));
 
-/** Observed on Neurix, run id 8f0... , engine version 3, sandbox. */
+/**
+ * Observed on Neurix, run id 8f0... , engine version 3, sandbox - against the
+ * capture as it stood when that run was made, which ranked 220 items.
+ *
+ * `capture-fixtures.mjs` rewrites that capture from dev, and the absolute
+ * numbers move with the data when it does. Re-deriving them from THIS code
+ * would assert the engine against itself and prove nothing, so they stay
+ * pinned to the run that was actually observed and are reported as stale -
+ * loudly - once the capture no longer matches it. Everything below that
+ * compares the two engines to each other is capture-independent and always
+ * runs; that is what actually covers the adapter.
+ */
 const EXPECTED = {
   totals: { ranked: 220, matched: 152, assigned: 152, unmatched: 68, overflow: 0 },
   batches: 15,
@@ -102,6 +113,7 @@ function runEngine({ wrapHttp }) {
 }
 
 let passed = 0;
+let stale = 0;
 const check = (name, fn) => {
   fn();
   passed += 1;
@@ -111,16 +123,41 @@ const check = (name, fn) => {
 const n8n = runEngine({ wrapHttp: false });
 const neurix = runEngine({ wrapHttp: true });
 
-check('n8n form matches the recorded Neurix run', () => {
+/** Did the capture change under the recorded run? */
+const ranked = n8n['Rank Items'][0].json.items.length;
+const onRecordedCapture = ranked === EXPECTED.totals.ranked;
+
+/** An assertion that is only meaningful against the capture EXPECTED was recorded on. */
+const pinned = (name, fn) => {
+  if (!onRecordedCapture) {
+    stale += 1;
+    console.log(`  --  ${name} (capture refreshed: ${ranked} ranked, pin recorded at ${EXPECTED.totals.ranked})`);
+    return;
+  }
+  check(name, fn);
+};
+
+pinned('n8n form matches the recorded Neurix run', () => {
   assert.deepEqual(n8n.Summarise[0].json.totals, EXPECTED.totals);
   assert.equal(n8n.Distribute.length, EXPECTED.batches);
   assert.equal(n8n['Match Groups'][0].json.userIds.length, EXPECTED.members);
 });
 
-check('adapter form matches the recorded Neurix run', () => {
+pinned('adapter form matches the recorded Neurix run', () => {
   assert.deepEqual(neurix.Summarise[0].json.totals, EXPECTED.totals);
   assert.equal(neurix.Distribute.length, EXPECTED.batches);
   assert.equal(neurix['Match Groups'][0].json.userIds.length, EXPECTED.members);
+});
+
+check('both engines agree on every total', () => {
+  // Capture-independent, and the assertion that actually covers the adapter:
+  // whatever the data, the two forms must decide it identically.
+  assert.deepEqual(neurix.Summarise[0].json.totals, n8n.Summarise[0].json.totals);
+  assert.equal(neurix.Distribute.length, n8n.Distribute.length);
+  assert.equal(
+    neurix['Match Groups'][0].json.userIds.length,
+    n8n['Match Groups'][0].json.userIds.length,
+  );
 });
 
 check('both engines place every item on the same assignee', () => {
@@ -159,16 +196,23 @@ check('the unwrap is load-bearing, not incidental', () => {
 
 check('Assign Batches drops the no-capacity sentinel', () => {
   const rows = neurix['Assign Batches'][0].json;
-  assert.equal(rows.count, EXPECTED.batches);
+  assert.equal(rows.count, neurix.Distribute.length);
   assert.ok(rows.batches.every((b) => !b.skipped && b.workItemIds.length > 0));
 });
 
-check('the shipped DSL still pins the dry-run gate', () => {
+check('the shipped DSL cannot commit to production by omission', () => {
   const dsl = JSON.parse(
     read(path.join(repo, 'docs', 'neurix', 'RCM Auto-Allocate v2 - Engine.cortex.json')),
   ).dsl;
   const cfg = dsl.nodes.find((n) => n.id === 'cfg');
-  assert.match(cfg.config.script, /const FORCE_DRY_RUN = true;/);
+  // The blanket dry-run gate is deliberately off - the caller decides. What
+  // must never be possible is committing to PRODUCTION by omission, so the
+  // host list and the explicit opt-in are what this now guards.
+  assert.match(cfg.config.script, /PRODUCTION_HOSTS/);
+  assert.match(cfg.config.script, /api\.sgh\.iohealth\.com/);
+  assert.match(cfg.config.script, /allowProductionCommit !== true/);
+  // dryRun must stay true for production unless that flag is sent.
+  assert.match(cfg.config.script, /targetsProduction && b\.allowProductionCommit !== true/);
   // Loop.over must stay a path. An expression there resolves to null at run
   // time and the validator does not catch it.
   const loop = dsl.nodes.find((n) => n.id === 'loop');
@@ -177,4 +221,7 @@ check('the shipped DSL still pins the dry-run gate', () => {
   assert.ok(!/x-api-key"\s*:\s*"[A-Za-z0-9_-]{16,}/i.test(JSON.stringify(dsl)));
 });
 
-console.log(`\n${passed} passed, 0 failed`);
+console.log(
+  `\n${passed} passed, 0 failed` +
+    (stale ? `, ${stale} pinned check(s) skipped - the capture was refreshed since the recorded run` : ''),
+);

@@ -17,7 +17,8 @@
  *      inside a Code node, so the webhook item is read by name like any other.
  *
  * A name that did not run resolves to an empty list rather than throwing, so
- * `toolData()`'s fixture fallback stays harmless with the FX nodes not ported.
+ * `toolData()` picks the FX node when the live tool was gated out, and the
+ * live one otherwise, with the same shared source that runs on n8n.
  */
 const __unwrap = (j) =>
   j && typeof j === 'object' && 'status' in j && 'body' in j ? j.body : j;
@@ -32,8 +33,21 @@ const $ = (name) => ({
   all: () => __items(name),
 });
 
-/** The node feeding this one, named at build time. */
+/**
+ * The node feeding this one, named at build time. A fixture gate gives a node
+ * TWO possible feeds - the live tool and the FX stand-in - and exactly one of
+ * them runs. A name that did not run resolves to an empty list here rather
+ * than throwing, so the build names both and the first non-empty one wins.
+ */
+const __upstream = (names) => {
+  for (const n of [].concat(names)) {
+    const items = __items(n);
+    if (items.length) return items;
+  }
+  return [];
+};
+
 const $input = {
-  all: () => __items(__UPSTREAM__),
-  first: () => __items(__UPSTREAM__)[0],
+  all: () => __upstream(__UPSTREAM__),
+  first: () => __upstream(__UPSTREAM__)[0],
 };

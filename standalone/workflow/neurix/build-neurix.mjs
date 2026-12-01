@@ -23,8 +23,34 @@ const outDir = path.join(here, '..', '..', '..', 'docs', 'neurix');
 const read = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
 const adapter = read(path.join(here, 'adapter.js'));
 
-/** The gateway key lives in a Neurix credential, never in the DSL. */
-const GATEWAY_CREDENTIAL = '01be7175-4fa4-4780-9559-8e401291a9ca'; // "X-API-Key"
+/**
+ * The gateway key lives in a Neurix credential, never in the DSL - but a
+ * credential id is per INSTANCE, and this one is production's.
+ *
+ * Deploying the same DSL to dev2 therefore failed with `no credentials
+ * available on this run (backend did not inject __credentials__)`, naming an
+ * id that simply does not exist there. The build has to be told which
+ * credential to reference for the instance it is building for.
+ */
+const GATEWAY_CREDENTIAL =
+  process.env.NEURIX_GATEWAY_CREDENTIAL_ID || '01be7175-4fa4-4780-9559-8e401291a9ca';
+
+/**
+ * The engine calls OPTIMA's GraphQL gateway DIRECTLY - the Cortex component
+ * gateway is not in the path.
+ *
+ * Going through Cortex meant a component had to be registered, granted to the
+ * calling organisation, and resolved through a service whose own health check
+ * reports DOWN; a tool call returned `500 Unable to connect to Redis` before
+ * the GraphQL document was ever read. None of that is allocation logic, and
+ * all of it sits between a run and the data it needs.
+ *
+ * `OPTIMA_CREDENTIAL` is an http-bearer credential in oauth2 mode: Neurix
+ * posts the login body itself and reads `access_token` off the reply, so no
+ * username or password appears anywhere in this DSL.
+ */
+const OPTIMA_CREDENTIAL =
+  process.env.NEURIX_OPTIMA_CREDENTIAL_ID || '83cf0942-640a-48ab-8425-f887137f6108';
 const WEBHOOK_PATH = 'rcm-auto-allocate-v2';
 
 /**
@@ -32,10 +58,18 @@ const WEBHOOK_PATH = 'rcm-auto-allocate-v2';
  * which is what `$input` means; a body that never says `$input` still gets the
  * binding, harmlessly, rather than the build having to know which do.
  */
-const script = (file, upstream) =>
-  `${adapter.replaceAll('__UPSTREAM__', JSON.stringify(upstream ?? ''))}\n` +
-  `/* ---- ${file} ---- */\n` +
-  read(path.join(file.startsWith('neurix/') ? here : wfDir, file.replace(/^neurix\//, '')));
+const script = (file, upstream, subs = {}) => {
+  const src = path.join(file.startsWith('neurix/') ? here : wfDir, file.replace(/^neurix\//, ''));
+  let body = read(src);
+  for (const [token, value] of Object.entries(subs)) {
+    body = body.replaceAll(token, JSON.stringify(value));
+  }
+  return (
+    `${adapter.replaceAll('__UPSTREAM__', JSON.stringify(upstream ?? ''))}\n` +
+    `/* ---- ${file} ---- */\n` +
+    body
+  );
+};
 
 const node = (id, name, type, config, wiring = {}) => ({
   id,
@@ -51,7 +85,7 @@ const node = (id, name, type, config, wiring = {}) => ({
   parentScope: wiring.parentScope ?? null,
 });
 
-const code = (id, name, file, upstream, wiring) =>
+const code = (id, name, file, upstream, wiring, subs) =>
   node(
     id,
     name,
@@ -60,30 +94,38 @@ const code = (id, name, file, upstream, wiring) =>
       language: 'js',
       mode: 'runOnceForAllItems',
       timeoutMs: 120000,
-      script: script(file, upstream),
+      script: script(file, upstream, subs),
       __pos__: wiring.__pos__,
     },
     wiring,
   );
 
+
 /**
- * A tool call. The body is sent RAW: the gateway wants exactly these bytes,
- * and a JSON body assembled from an expression leaves it to the engine whether
- * an object survives as an object. Raw removes the question, and this is a
- * nightly job nobody is watching when it runs.
+ * One GraphQL call to OPTIMA.
+ *
+ * The body is assembled in the expression rather than at build time because
+ * three of the five need values from earlier nodes. The document itself is a
+ * build-time literal, so what runs is exactly what is in this repository -
+ * not something edited in a UI that then drifts from the tests.
  */
-const tool = (id, name, toolKey, bodyExpr, wiring) =>
+const gql = (id, name, operationName, query, variablesExpr, wiring) =>
   node(
     id,
     name,
     'HttpRequest',
     {
       method: 'POST',
-      url: `{{ $node['cfg'][0].json.gatewayBaseUrl }}/{{ $node['cfg'][0].json.tools.${toolKey} }}`,
-      bodyContentType: 'raw',
-      rawContentType: 'application/json',
-      bodyRaw: bodyExpr,
-      auth: { kind: 'header', credentialId: GATEWAY_CREDENTIAL },
+      url: "{{ $node['cfg'][0].json.optimaUrl }}",
+      // `json` + `body`, NOT `raw` + `bodyRaw`. A raw body is accepted by the
+      // validator and then sent as something the GraphQL endpoint rejects, so
+      // the node fails for a reason that reads like a query problem.
+      bodyContentType: 'json',
+      body:
+        `{{ JSON.stringify({ operationName: ${JSON.stringify(operationName)}, ` +
+        `query: ${JSON.stringify(query)}, variables: ${variablesExpr} }) }}`,
+      // `type` as well as `kind`: the engine reads one, the editor the other.
+      auth: { kind: 'bearer', type: 'bearer', credentialId: OPTIMA_CREDENTIAL },
       timeoutMs: 120000,
       retry: {
         enabled: true,
@@ -96,6 +138,101 @@ const tool = (id, name, toolKey, bodyExpr, wiring) =>
     },
     wiring,
   );
+
+/* ---- the documents, verified against the deployed io-optima-dev backend --- */
+
+const Q_UNASSIGNED = `mutation AssignmentUnassignedEntities($input: UnassignedEntitiesInput!) {
+  assignmentUnassignedEntities(input: $input) {
+    branchId
+    facilityId
+    workItemType
+    workItems {
+      id
+      claimStatus
+      department
+      encounterType
+      insurancePayer
+      insuranceReceiver
+      insurancePolicyGroupCode
+      net
+      network
+      priority
+      startDate
+      visitId
+    }
+  }
+}`;
+
+// allocationDimensions rides on THIS document on purpose: match-groups.js
+// reads it as `raw.data?.allocationDimensions` off the Get Teams response.
+// Fetched separately it never reaches the matcher, which then falls back to
+// its own hardcoded registry and routes by rules nobody configured.
+const Q_TEAMS = `query OptimaTeams($filter: OptimaTeamFilterInput, $availableOnly: Boolean) {
+  optimaTeams(filter: $filter) {
+    id
+    name
+    nameAr
+    active
+    branchIds
+    equalShare
+    allowExceedCapacity
+    dailyLimit
+    dailyVisitLimit
+    capacity
+    rcmManagerUserId
+    criteria { dimension operator values locked }
+    groups {
+      id
+      name
+      active
+      memberIds
+      criteria { dimension operator values locked }
+    }
+    memberCapacities { userId dailyLimit dailyVisitLimit }
+    members(availableOnly: $availableOnly) { userId unavailableToday }
+    usersDetails { id fullName firstName lastName email appRole isActive }
+  }
+  allocationDimensions {
+    code
+    label
+    source
+    lockable
+    level
+    offered
+    valueType
+    operators
+    values { code label }
+  }
+}`;
+
+// fromDate/toDate are Instant, NOT LocalDate. Declaring LocalDate fails
+// validation as a bare "Incorrect Query" naming no field.
+const Q_COUNTS = `query UsersWorkTypeAssignedCounts($userIds: [ID!]!, $workItemTypes: [WorkItemType!], $fromDate: Instant, $toDate: Instant) {
+  usersWorkTypeAssignedCounts(userIds: $userIds, workItemTypes: $workItemTypes, fromDate: $fromDate, toDate: $toDate) {
+    userId
+    workItemType
+    assigned
+  }
+}`;
+
+// userIds is [Long!]! - not [ID!], and non-null. Values coerce from strings.
+const Q_CAPACITIES = `query EffectiveAssignmentSettings($teamId: ID, $userIds: [Long!]!) {
+  effectiveAssignmentSettings(teamId: $teamId, userIds: $userIds) {
+    userId
+    teamId
+    maxClaim
+    maxAuth
+    source
+  }
+}`;
+
+const Q_ASSIGN = `mutation AssignWorkItems($input: AssignWorkItemsInput!) {
+  assignWorkItems(input: $input) {
+    success
+    message
+    totalCount
+  }
+}`;
 
 const P = (x, y) => ({ x: x * 240, y: y * 150 });
 
@@ -126,10 +263,9 @@ const engine = {
       __pos__: P(1, 0),
     }),
 
-    tool('t1', 'Step 0 - Unassigned Items', 'T0001', "{{ $node['cfg'][0].json.t1Body }}", {
-      next: 'rank',
-      __pos__: P(2, 0),
-    }),
+    gql('t1', 'Step 0 - Unassigned Items', 'AssignmentUnassignedEntities', Q_UNASSIGNED,
+      "{ input: $node['cfg'][0].json.payload }",
+      { next: 'rank', __pos__: P(2, 0) }),
 
     code('rank', 'Rank Items', 'neurix/rank-items.js', 'Step 0 - Unassigned Items', {
       next: 'any',
@@ -151,34 +287,28 @@ const engine = {
       __pos__: P(5, 1),
     }),
 
-    tool(
-      't2',
-      'Step 1 - Get Teams',
-      'T0002',
-      "{{ JSON.stringify({ filter: { ids: null, branchIds: $node['rank'][0].json.branchIds, name: null, active: true } }) }}",
-      { next: 'match', __pos__: P(5, 0) },
-    ),
+    // branchIds is deliberately NOT passed. In v2 the facility is a CRITERION,
+    // not a column on the team, and `servesFacility` already treats a team
+    // with no branches as serving every branch. Filtering server-side by the
+    // queue's branch contradicted that: a correctly configured v2 team with
+    // `branchIds: []` was excluded before the matcher saw it, and the run
+    // reported `matched: 0, rejectedOn: null` - no group was ever considered.
+    gql('t2', 'Step 1 - Get Teams', 'OptimaTeams', Q_TEAMS,
+      "{ filter: { ids: null, branchIds: null, name: null, active: true }, availableOnly: true }",
+      { next: 'match', __pos__: P(5, 0) }),
 
     code('match', 'Match Groups', 'match-groups.js', 'Step 1 - Get Teams', {
       next: 't3',
       __pos__: P(6, 0),
     }),
 
-    tool(
-      't3',
-      'Step 2 - Assigned Counts',
-      'T0003',
-      "{{ JSON.stringify({ userIds: $node['match'][0].json.userIds, workItemTypes: $node['match'][0].json.workItemTypes, fromDate: $node['cfg'][0].json.countsFrom, toDate: $node['cfg'][0].json.countsTo }) }}",
-      { next: 't4', __pos__: P(7, 0) },
-    ),
+    gql('t3', 'Step 2 - Assigned Counts', 'UsersWorkTypeAssignedCounts', Q_COUNTS,
+      "{ userIds: $node['match'][0].json.userIds, workItemTypes: $node['match'][0].json.workItemTypes, fromDate: $node['cfg'][0].json.countsFrom, toDate: $node['cfg'][0].json.countsTo }",
+      { next: 't4', __pos__: P(7, 0) }),
 
-    tool(
-      't4',
-      'Step 3 - Capacities',
-      'T0004',
-      "{{ JSON.stringify({ teamId: null, userIds: $node['match'][0].json.userIds }) }}",
-      { next: 'dist', __pos__: P(8, 0) },
-    ),
+    gql('t4', 'Step 3 - Capacities', 'EffectiveAssignmentSettings', Q_CAPACITIES,
+      "{ teamId: null, userIds: $node['match'][0].json.userIds }",
+      { next: 'dist', __pos__: P(8, 0) }),
 
     code('dist', 'Distribute', 'distribute.js', 'Step 3 - Capacities', {
       next: 'gate',
@@ -222,22 +352,35 @@ const engine = {
       { next: 'sum' },
     ),
 
-    tool(
-      't5',
-      'Step 4 - Assign',
-      'T0005',
-      '{{ JSON.stringify({ input: { assigneeId: $json.assigneeId, workItemIds: $json.workItemIds, workItemType: $json.workItemType } }) }}',
-      { __pos__: P(12, 1), parentScope: 'loop' },
-    ),
+    gql('t5', 'Step 4 - Assign', 'AssignWorkItems', Q_ASSIGN,
+      "{ input: { assigneeId: $json.assigneeId, workItemIds: $json.workItemIds, workItemType: $json.workItemType } }",
+      { __pos__: P(12, 1), parentScope: 'loop' }),
 
     code('sum', 'Summarise', 'neurix/summarise.js', 'Distribute', {
       next: 'resp',
       __pos__: P(13, 0),
     }),
 
+    /**
+     * `firstIncomingItem` returns the TRIGGER payload on this engine, not the
+     * node that fed Respond - so a completed run answered with the caller's
+     * own request and the totals were invisible. A run you cannot read is the
+     * silent-success failure in its purest form: status 200, nodesFailed
+     * false, and no way to tell allocation from a no-op.
+     *
+     * `responseKind: 'body'` with an explicit expression is what the other
+     * workflows on this instance use. Both branches are handled, because
+     * Summarise never ran on an empty night.
+     */
     node('resp', 'Respond', 'RespondToWebhook', {
-      responseKind: 'firstIncomingItem',
+      responseKind: 'body',
+      mode: 'literal',
+      headers: { 'Content-Type': 'application/json' },
       statusCode: 200,
+      body:
+        "{{ JSON.stringify(($node['sum'] && $node['sum'][0]) ? $node['sum'][0].json" +
+        " : (($node['none'] && $node['none'][0]) ? $node['none'][0].json" +
+        " : { error: 'neither Summarise nor Nothing To Do produced an item' })) }}",
       __pos__: P(14, 0),
     }),
   ],
