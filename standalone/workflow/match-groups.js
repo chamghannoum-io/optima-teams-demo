@@ -129,8 +129,29 @@ const asAliasMap = (a) =>
  * owns how to read it off a work item.
  */
 const defaultByCode = Object.fromEntries(DEFAULT_DIMENSIONS.map((d) => [d.code, d]));
+
+/**
+ * Axes the SERVER offers under names DEFAULT_DIMENSIONS does not carry.
+ *
+ * The two registries disagree on the high-cost axis: the prototype calls it
+ * ITEM_VALUE, OPTIMA calls it NET. `registry-parity.test.mjs` pins
+ * DEFAULT_DIMENSIONS to the prototype, so the server's vocabulary belongs
+ * here rather than in that list. Without this a NET clause arrives with no
+ * itemField and rejects every item - high cost configured in the UI, stored
+ * in the database, and matching nothing.
+ *
+ * RECEIVER, NETWORK and POLICY_GROUP are `offered: false` in Phase 1, but a
+ * team saved before they were withdrawn still carries clauses on them, and a
+ * clause that cannot be read is worse than one that can.
+ */
+const SERVER_ONLY_DIMENSIONS = {
+  NET: { itemField: 'net', matchMode: 'EXACT', sortOrder: 70 },
+  POLICY_GROUP: { itemField: 'policyGroup', matchMode: 'NORMALISED', sortOrder: 80 },
+  NETWORK: { itemField: 'network', matchMode: 'NORMALISED', sortOrder: 90 },
+  RECEIVER: { itemField: 'receiver', matchMode: 'NORMALISED', sortOrder: 100 },
+};
 const dimensions = (servedDimensions ?? DEFAULT_DIMENSIONS).map((d) => {
-  const base = defaultByCode[d.code] ?? {};
+  const base = defaultByCode[d.code] ?? SERVER_ONLY_DIMENSIONS[d.code] ?? {};
   return {
     ...base,
     ...d,

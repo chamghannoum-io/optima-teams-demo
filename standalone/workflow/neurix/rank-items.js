@@ -59,6 +59,16 @@ for (const e of entities) {
       departmentKey: deptKey(w.department),
       payer: w.insurancePayer ?? null,
       claimStatus: w.claimStatus ?? null,
+      // Routing values that T-0001 fetches and this node used to drop on the
+      // floor. `net` was read for ranking and then thrown away, so a high-cost
+      // clause read item[undefined], failed its presence test, and rejected
+      // every item - the whole high-cost feature matched nothing, silently.
+      // The other three are the axes the registry offers but Phase 1 hides.
+      net: typeof w.net === 'number' ? w.net : null,
+      policyGroup: w.insurancePolicyGroupCode ?? null,
+      network: w.network ?? null,
+      receiver: w.insuranceReceiver ?? null,
+      visitId: w.visitId ?? null,
       encounterType: ENCOUNTER[String(w.encounterType || '').toUpperCase()] ?? null,
       encounterRaw: w.encounterType ?? null,
       priority: w.priority ?? null,
